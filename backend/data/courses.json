@@ -1,0 +1,58 @@
+[
+  {
+    "id": "course-restauro-legno",
+    "title": "Restauro del Legno e Falegnameria Tradizionale",
+    "description": "Impara le tecniche artigianali di lavorazione del legno massello, intarsio, incastri tradizionali e restauro conservativo di mobili antichi nelle botteghe storiche del borgo, con laboratorio pratico e workshop per visitatori.",
+    "skills": ["Falegnameria", "Restauro mobili", "Uso utensili manuali", "Finitura naturale del legno"],
+    "duration": "4 mesi",
+    "remote": false
+  },
+  {
+    "id": "course-ceramica-artigianale",
+    "title": "Ceramica Artigianale e Decorazione al Tornio",
+    "description": "Percorso pratico in bottega per apprendere la modellazione dell'argilla, la lavorazione al tornio, la smaltatura e la cottura in forno, realizzando manufatti tradizionali per workshop turistici.",
+    "skills": ["Lavorazione al tornio", "Modellazione argilla", "Smaltatura", "Cottura ceramica"],
+    "duration": "3 mesi",
+    "remote": false
+  },
+  {
+    "id": "course-sartoria-upcycling",
+    "title": "Sartoria Artigianale e Upcycling Tessile",
+    "description": "Dalle basi del taglio e cucito fino al recupero creativo di tessuti locali e abiti storici, unendo sartoria tradizionale e sostenibilità in laboratorio.",
+    "skills": ["Taglio e cucito", "Modellistica base", "Upcycling tessile", "Riparazioni sartoriali"],
+    "duration": "3 mesi",
+    "remote": false
+  },
+  {
+    "id": "course-panificazione-borgo",
+    "title": "Panificazione Artigianale e Lievito Madre",
+    "description": "Formazione pratica nei forni storici locali su impasti a lievitazione naturale, grani antichi, prodotti da forno regionali e gestione di degustazioni didattiche per turisti.",
+    "skills": ["Gestione lievito madre", "Panificazione tradizionale", "Grani antichi", "Igiene alimentare HACCP"],
+    "duration": "2 mesi",
+    "remote": false
+  },
+  {
+    "id": "course-digital-marketing-botteghe",
+    "title": "Digital Marketing e Storytelling per l'Artigianato",
+    "description": "Impara a raccontare e promuovere le botteghe storiche e i workshop turistici online attraverso social media, fotografia di prodotto, gestione prenotazioni ed e-commerce locale.",
+    "skills": ["Social Media Marketing", "Content Creation", "Storytelling", "E-commerce base"],
+    "duration": "2 mesi",
+    "remote": true
+  },
+  {
+    "id": "course-web-dev-turismo",
+    "title": "Web Development per Botteghe e Turismo Sostenibile",
+    "description": "Impari a creare siti web moderni e vetrine digitali per artigiani, borghi e attività culturali usando HTML, CSS, JavaScript e React.",
+    "skills": ["HTML", "CSS", "JavaScript", "React"],
+    "duration": "3 mesi",
+    "remote": true
+  },
+  {
+    "id": "course-ux-patrimonio",
+    "title": "UX/UI Design per Esperienze Culturali e Turistiche",
+    "description": "Progetta interfacce intuitive e percorsi digitali accessibili per valorizzare i mestieri tradizionali, le mappe dei borghi e la prenotazione di workshop artigianali.",
+    "skills": ["UX Research", "Wireframing", "Figma", "Accessibilità Web"],
+    "duration": "3 mesi",
+    "remote": true
+  }
+]
