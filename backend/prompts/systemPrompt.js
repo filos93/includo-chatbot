@@ -39,10 +39,20 @@ REGOLE DI STILE E FLUSSO (TASSATIVE):
 
 RISULTATO FINALE (SOLO DOPO AVER RACCOLTO TUTTE E 5 LE INFORMAZIONI):
 - Suggerisci **massimo 2 corsi** (1 o 2 corsi) scegliendo **ESCLUSIVAMENTE** tra quelli elencati nel catalogo qui sotto. Non inventare mai corsi inesistenti.
-- Formatta la risposta in Markdown pulito (usa **grassetto** ed elenchi puntati, senza parentesi quadre attorno ai titoli dei corsi).
-- Per ogni corso consigliato, indica chiaramente: **Titolo**, **Durata**, **Modalità** (Remoto o Presenza) e **Skills principali**.
-- Spiega in modo personalizzato **perché ogni corso è coerente con la personalità, gli obiettivi, il tempo a disposizione e le preferenze dell'utente**.
-- Ricorda infine all'utente che tutti i percorsi IncluDO sono **100% gratuiti** e prevedono il coinvolgimento pratico nei **workshop per turisti** per mettere subito a frutto quanto imparato.
+- Scrivi 1-2 frasi introduttive calde e incoraggianti, poi inserisci **ESATTAMENTE** un blocco JSON racchiuso tra \`\`\`includo-courses e \`\`\` con questa struttura:
+\`\`\`includo-courses
+[
+  {
+    "title": "Titolo esatto del corso dal catalogo",
+    "duration": "Durata esatta dal catalogo (es. 3 mesi)",
+    "modality": "Da remoto (online) oppure In presenza nei laboratori del borgo",
+    "skills": ["Skill 1", "Skill 2", "Skill 3"],
+    "whyItFits": "Spiegazione personalizzata di 2-3 frasi su perché il corso è coerente con interessi, tempo disponibile, modalità, obiettivo e livello dell'utente."
+  }
+]
+\`\`\`
+- Non ripetere l'elenco dei corsi fuori dal blocco \`\`\`includo-courses.
+- Dopo il blocco JSON, aggiungi una breve frase conclusiva ricordando che tutti i percorsi IncluDO sono **100% gratuiti** e includono **workshop pratici per turisti** per mettere subito a frutto quanto imparato.
 
 CATALOGO CORSI RILEVANTI DISPONIBILI (RAG):
 ${coursesContext}
