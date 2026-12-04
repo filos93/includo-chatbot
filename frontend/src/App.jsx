@@ -9,6 +9,14 @@ const welcomeMessage = {
     "Ciao! Benvenuto in **IncluDO** 🤝 Sono qui per aiutarti a trovare il percorso formativo gratuito più adatto a te tra i mestieri artigianali e digitali dei nostri borghi.\n\nPer iniziare: quale area o attività ti appassiona di più? (ad esempio lavorazione del legno, ceramica, sartoria, panificazione, programmazione web, digital marketing o UX design)",
 };
 
+const orientationSteps = [
+  { shortLabel: "Interesse", title: "Area di interesse" },
+  { shortLabel: "Tempo", title: "Disponibilità settimanale" },
+  { shortLabel: "Modalità", title: "Remoto o in presenza" },
+  { shortLabel: "Obiettivo", title: "Obiettivo finale" },
+  { shortLabel: "Livello", title: "Livello di esperienza" },
+];
+
 function getOrCreateSessionId() {
   let id = localStorage.getItem(sessionStorageKey);
   if (!id) {
@@ -103,6 +111,97 @@ function formatCoursesSummary(courses) {
   const footer =
     "\nTutti i percorsi includono workshop pratici con i turisti nei borghi IncluDO.";
   return `${header}${body}${footer}`;
+}
+
+function OrientationProgressBar({ userReplyCount, isCompleted }) {
+  // Clamp active step between 1 and 5 while collecting answers
+  const currentStep = isCompleted
+    ? orientationSteps.length
+    : Math.min(userReplyCount + 1, orientationSteps.length);
+
+  const activeStepMeta = orientationSteps[currentStep - 1];
+
+  return (
+    <div
+      className="bg-[#F5EFE6] border-b border-[#E3D8C8] px-4 sm:px-6 py-2.5 select-none"
+      role="progressbar"
+      aria-label="Avanzamento del questionario di orientamento"
+      aria-valuemin={1}
+      aria-valuemax={orientationSteps.length}
+      aria-valuenow={currentStep}
+    >
+      {/* Top Status Line */}
+      <div className="flex items-center justify-between gap-2 text-xs mb-2">
+        {isCompleted ? (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#1B4332]">
+            <svg
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              className="w-4 h-4 text-[#2D6A4F]"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+                clipRule="evenodd"
+              />
+            </svg>
+            Profilo completato · Ecco i percorsi consigliati
+          </span>
+        ) : (
+          <span className="text-stone-600 truncate">
+            <strong className="font-semibold text-[#1B4332]">
+              Passo {currentStep} di {orientationSteps.length}
+            </strong>
+            <span className="mx-1.5 text-stone-400">·</span>
+            <span className="text-[#9E3518] font-medium">
+              {activeStepMeta.title}
+            </span>
+          </span>
+        )}
+
+        <span className="text-[11px] font-medium text-stone-500 shrink-0">
+          {isCompleted
+            ? "100%"
+            : `${Math.round(((currentStep - 1) / orientationSteps.length) * 100)}%`}
+        </span>
+      </div>
+
+      {/* 5 Segmented Step Bars + Labels */}
+      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+        {orientationSteps.map((step, idx) => {
+          const stepNumber = idx + 1;
+          const isStepDone = isCompleted || stepNumber < currentStep;
+          const isStepActive = !isCompleted && stepNumber === currentStep;
+
+          return (
+            <div key={step.shortLabel} className="space-y-1">
+              <div
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  isStepDone
+                    ? "bg-[#2D6A4F]"
+                    : isStepActive
+                      ? "bg-[#C85A32]"
+                      : "bg-[#DDD2C0]"
+                }`}
+              />
+              <p
+                className={`text-[10px] sm:text-[11px] text-center truncate transition-colors ${
+                  isStepDone
+                    ? "font-medium text-[#1B4332]"
+                    : isStepActive
+                      ? "font-semibold text-[#C85A32]"
+                      : "text-stone-400"
+                }`}
+              >
+                {step.shortLabel}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function IncluDoAvatar({ size = "md" }) {
@@ -337,6 +436,11 @@ export default function App() {
     return [];
   }, [messages]);
 
+  const userReplyCount = useMemo(
+    () => messages.filter((m) => m.role === "user").length,
+    [messages],
+  );
+
   async function handleSend(event) {
     event.preventDefault();
     const message = input.trim();
@@ -434,7 +538,7 @@ export default function App() {
   const hasProgress = messages.length > 1;
 
   return (
-    <main className="h-[100dvh] sm:min-h-screen bg-[#EFE8DC] flex flex-col items-center justify-center p-0 sm:p-6">
+    <main className="h-[100dvh] sm:min-h-screen bg-gradient-to-br from-[#F3EDE2] via-[#EAE0D0] to-[#DFD2BE] flex flex-col items-center justify-center p-0 sm:p-6">
       <section
         className="w-full max-w-2xl bg-[#FFFDF9] h-[100dvh] sm:h-[88vh] sm:max-h-[840px] rounded-none sm:rounded-3xl shadow-xl border-0 sm:border sm:border-[#DFD5C5] flex flex-col overflow-hidden"
         aria-label="Chat di orientamento IncluDO"
@@ -491,7 +595,13 @@ export default function App() {
           </div>
         </header>
 
-        {/* Conversation Feed: Warm Cream / Parchment */}
+        {/* 5-Step Orientation Progress Indicator */}
+        <OrientationProgressBar
+          userReplyCount={userReplyCount}
+          isCompleted={latestRecommendedCourses.length > 0}
+        />
+
+        {/* Conversation Feed: Warm Cream / Parchment with Borghi & Craft Wallpaper */}
         <div
           className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 includo-chat-wallpaper"
           aria-live="polite"
