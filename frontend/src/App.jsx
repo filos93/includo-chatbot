@@ -493,7 +493,7 @@ export default function App() {
 
         {/* Conversation Feed: Warm Cream / Parchment */}
         <div
-          className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 bg-[#FAF6F0]"
+          className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 includo-chat-wallpaper"
           aria-live="polite"
           aria-relevant="additions"
         >
