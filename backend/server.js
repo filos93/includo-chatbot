@@ -104,7 +104,7 @@ app.delete('/api/chat/:sessionId', async (req, res) => {
  */
 app.post('/api/chat', async (req, res) => {
   try {
-    const { sessionId, message } = req.body || {};
+    const { sessionId, message, language } = req.body || {};
     if (
       typeof sessionId !== 'string' ||
       !sessionId.trim() ||
@@ -119,6 +119,8 @@ app.post('/api/chat', async (req, res) => {
     }
     const normalizedSessionId = sessionId.trim();
     const normalizedMessage = message.trim();
+    const normalizedLanguage =
+      language === 'en' || language === 'it' ? language : null;
 
     const db = await getDb();
     const sessionsCol = db.collection('chat_sessions');
@@ -146,13 +148,28 @@ app.post('/api/chat', async (req, res) => {
     const relevantCourses = await retrieveRelevantCourses(aggregatedUserContext, 4);
 
     // 4. Construct system prompt & call Gemini
-    const systemPrompt = buildSystemPrompt(relevantCourses);
-    const assistantReply = await generateChatReply(systemPrompt, updatedHistory);
+    const systemPrompt = buildSystemPrompt(relevantCourses, normalizedLanguage);
+    const rawAssistantReply = await generateChatReply(systemPrompt, updatedHistory);
+
+    const stepMatch = rawAssistantReply.match(/^\s*\[\[STEP:(\d+|DONE)\]\]\s*/i);
+    const parsedStep = stepMatch
+      ? stepMatch[1].toUpperCase() === 'DONE'
+        ? 'DONE'
+        : Number(stepMatch[1])
+      : null;
+    const assistantReply = rawAssistantReply
+      .replace(/^\s*\[\[STEP:[^\]]+\]\]\s*/i, '')
+      .trim();
 
     // 5. Persist updated conversation in MongoDB
     const finalHistory = [
       ...updatedHistory,
-      { role: 'assistant', content: assistantReply, timestamp: new Date() },
+      {
+        role: 'assistant',
+        content: assistantReply,
+        step: parsedStep,
+        timestamp: new Date(),
+      },
     ];
 
     await sessionsCol.updateOne(
@@ -171,6 +188,7 @@ app.post('/api/chat', async (req, res) => {
     res.json({
       sessionId: normalizedSessionId,
       reply: assistantReply,
+      step: parsedStep,
       retrievedCoursesCount: relevantCourses.length,
     });
   } catch (error) {

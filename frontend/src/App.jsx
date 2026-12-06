@@ -8,19 +8,19 @@ const languageStorageKey = "includo_language";
 const translations = {
   it: {
     headerBadge: "Orientamento",
-    headerSubtitle: "Mestieri dei borghi, digitale e inclusione",
+    headerSubtitle: "Mestieri dei borghi, turismo sostenibile e digitale",
     yourCoursesBtn: "I tuoi corsi",
     newChatBtn: "Nuova chat",
     newChatTitleActive: "Ricomincia una nuova sessione",
     newChatTitleDisabled: "Nessuna conversazione attiva da azzerare",
     welcomeMessage:
-      "Ciao! Benvenuto in **IncluDO** 🤝 Ti aiuto a trovare un corso gratuito nei nostri borghi, passo dopo passo.\n\nPrima domanda: come preferisci imparare? **Con le mani in laboratorio** (artigianato), **al computer** (digitale), oppure **a contatto con le persone**?",
+      "Ciao! Benvenuto in **IncluDO** 🤝 Ti aiuterò a trovare un corso **100% gratuito** adatto a te, passo dopo passo.\n\n**1. Quale delle due aree ti attira di più?**\n\n* **Artigianato dei borghi:** mestieri manuali e creativi legati alle tradizioni locali, per imparare a creare e restaurare con le tue mani.\n* **Competenze digitali:** strumenti moderni per la comunicazione, il web e il design, pensati per valorizzare botteghe e turismo sostenibile.",
     steps: [
-      { shortLabel: "Stile", title: "Come preferisci imparare" },
       { shortLabel: "Interesse", title: "Area di interesse" },
-      { shortLabel: "Modalità", title: "In presenza o online" },
-      { shortLabel: "Tempo", title: "Ritmo settimanale" },
-      { shortLabel: "Obiettivo", title: "Livello e obiettivo" },
+      { shortLabel: "Tempo", title: "Tempo a settimana" },
+      { shortLabel: "Modalità", title: "Remoto o presenza" },
+      { shortLabel: "Obiettivo", title: "Obiettivo finale" },
+      { shortLabel: "Livello", title: "Livello attuale" },
     ],
     progressCompleted: "Profilo completato · Ecco i percorsi consigliati",
     progressStep: (current, total) => `Passo ${current} di ${total}`,
@@ -31,54 +31,42 @@ const translations = {
     inPersonLabel: "In presenza",
     skillsHeading: "Competenze che acquisirai",
     whyItFitsLabel: "Perché fa al caso tuo:",
-    saveBarHint: "Conserva i dettagli dei corsi consigliati",
-    saveOrShareBtn: "Salva o Condividi Esito",
+    saveBarHint: "Salva la scheda dei tuoi corsi consigliati",
+    saveOrShareBtn: "Salva Immagine (PNG)",
     typingStatus: "Sto preparando una risposta…",
     inputPlaceholder: "Scrivi qui la tua risposta…",
     inputPlaceholderNoLang: "Scegli una lingua sopra o scrivi qui…",
     inputAriaLabel: "Scrivi un messaggio",
     sendBtn: "Invia",
     genericError: "La richiesta non è andata a buon fine.",
-    copyError: "Impossibile copiare automaticamente. Seleziona il testo qui sotto.",
-    shareModalTitle: "Salva o Condividi Esito",
-    shareModalSubtitle: "I tuoi percorsi formativi gratuiti IncluDO",
-    shareTitle: "IncluDO — Percorsi Formativi Consigliati",
+    shareModalTitle: "Salva i tuoi Percorsi",
+    shareModalSubtitle: "Scarica la scheda completa come immagine PNG",
     closeModalAria: "Chiudi finestra",
-    copiedBtn: "✓ Copiato!",
-    copyBtn: "Copia testo",
-    shareBtn: "Condividi",
-    downloadBtn: "Scarica .txt",
-    downloadFilename: "IncluDO-Percorsi-Consigliati.txt",
+    downloadImageBtn: "Salva Immagine (PNG)",
+    imageFilename: "IncluDO-Percorsi-Consigliati.png",
     resetModalTitle: "Ricominciare da capo?",
     resetModalBody:
       "Avviando una nuova chat cancellerai le risposte condivise finora in questo percorso di orientamento.",
     cancelBtn: "Annulla",
     confirmResetBtn: "Sì, nuova chat",
-    summaryHeader:
-      "🏔️ IncluDO — Il tuo Esito di Orientamento Formativo (100% Gratuito)\n",
-    summaryCost: "• Costo: 100% Gratuito\n",
-    summaryModality: "• Modalità: ",
-    summaryDuration: "• Durata: ",
-    summarySkills: "• Competenze: ",
-    summaryReason: "• Perché fa al caso tuo: ",
-    summaryFooter:
-      "\nTutti i percorsi includono workshop pratici con i turisti nei borghi IncluDO.",
+    docFooterNote:
+      "Tutti i corsi IncluDO sono 100% gratuiti e valorizzano i borghi e il turismo sostenibile.",
   },
   en: {
     headerBadge: "Guidance",
-    headerSubtitle: "Village crafts, digital skills & inclusion",
+    headerSubtitle: "Village crafts, sustainable tourism & digital skills",
     yourCoursesBtn: "Your courses",
     newChatBtn: "New chat",
     newChatTitleActive: "Start a new session",
     newChatTitleDisabled: "No active conversation to reset",
     welcomeMessage:
-      "Hi! Welcome to **IncluDO** 🤝 I will help you find a free training course in our villages, step by step.\n\nFirst question: how do you prefer to learn? **Hands-on in a workshop** (crafts), **on a computer** (digital), or **working with people**?",
+      "Hi! Welcome to **IncluDO** 🤝 I will help you find a **100% free** training course that fits you, step by step.\n\n**1. Which of these two areas excites you most?**\n\n* **Village crafts:** hands-on, creative trades rooted in local traditions, where you learn to make and restore things yourself.\n* **Digital skills:** modern tools for communication, web, and design to promote local workshops and sustainable tourism.",
     steps: [
-      { shortLabel: "Style", title: "Preferred learning style" },
       { shortLabel: "Interest", title: "Area of interest" },
-      { shortLabel: "Setup", title: "In-person or online" },
-      { shortLabel: "Time", title: "Weekly schedule" },
-      { shortLabel: "Goal", title: "Starting level & goal" },
+      { shortLabel: "Time", title: "Weekly availability" },
+      { shortLabel: "Format", title: "Remote or in-person" },
+      { shortLabel: "Goal", title: "Final goal" },
+      { shortLabel: "Level", title: "Current level" },
     ],
     progressCompleted: "Profile complete · Recommended courses",
     progressStep: (current, total) => `Step ${current} of ${total}`,
@@ -89,38 +77,26 @@ const translations = {
     inPersonLabel: "In-person",
     skillsHeading: "Skills you will learn",
     whyItFitsLabel: "Why it fits you:",
-    saveBarHint: "Keep the details of your recommended courses",
-    saveOrShareBtn: "Save or Share Results",
+    saveBarHint: "Keep a copy of your recommended courses",
+    saveOrShareBtn: "Save Image (PNG)",
     typingStatus: "Writing a reply…",
     inputPlaceholder: "Type your answer here…",
     inputPlaceholderNoLang: "Choose a language above or type here…",
     inputAriaLabel: "Write a message",
     sendBtn: "Send",
     genericError: "Something went wrong with your request.",
-    copyError: "Could not copy automatically. Please select the text below.",
-    shareModalTitle: "Save or Share Results",
-    shareModalSubtitle: "Your 100% free IncluDO training courses",
-    shareTitle: "IncluDO — Recommended Training Courses",
+    shareModalTitle: "Save Your Courses",
+    shareModalSubtitle: "Download your full summary as a PNG image",
     closeModalAria: "Close window",
-    copiedBtn: "✓ Copied!",
-    copyBtn: "Copy text",
-    shareBtn: "Share",
-    downloadBtn: "Download .txt",
-    downloadFilename: "IncluDO-Recommended-Courses.txt",
+    downloadImageBtn: "Save Image (PNG)",
+    imageFilename: "IncluDO-Recommended-Courses.png",
     resetModalTitle: "Start over?",
     resetModalBody:
       "Starting a new chat will clear the answers you shared so far in this orientation session.",
     cancelBtn: "Cancel",
     confirmResetBtn: "Yes, new chat",
-    summaryHeader:
-      "🏔️ IncluDO — Your Training Orientation Results (100% Free)\n",
-    summaryCost: "• Cost: 100% Free\n",
-    summaryModality: "• Format: ",
-    summaryDuration: "• Duration: ",
-    summarySkills: "• Skills: ",
-    summaryReason: "• Why it fits you: ",
-    summaryFooter:
-      "\nAll courses include practical workshops with visitors in IncluDO villages.",
+    docFooterNote:
+      "All IncluDO courses are 100% free and promote local heritage and sustainable tourism.",
   },
 };
 
@@ -141,8 +117,26 @@ function getSavedLanguage() {
 function detectLanguageFromText(text) {
   const lower = text.toLowerCase();
   const englishHints =
-    /\b(the|and|with|want|learn|english|computer|hands|craft|wood|baking|online|hours|week|work|job|zero|beginner)\b/;
+    /\b(hi|hello|hey|yes|no|the|and|with|want|learn|english|computer|hands|craft|crafts|wood|woodworking|carpentry|pottery|ceramics|tailoring|sewing|baking|bread|online|hours|week|work|job|zero|beginner|tourism|hospitality|programming|marketing|design)\b/;
   return englishHints.test(lower) ? "en" : "it";
+}
+
+function detectExplicitLanguage(text, currentLang) {
+  const lower = ` ${text.toLowerCase().replace(/[.,!?;:()"']/g, " ")} `;
+
+  const hasItalianMarkers =
+    /\b(ciao|salve|vorrei|voglio|preferisco|posso|sono|con|nel|nella|del|della|dei|per|non|ho|un|una|mi|piace|piacerebbe|artigianato|legno|ceramica|sartoria|panificazione|presenza|remoto|ore|settimana|lavoro|zero|principiante|borgo|programmazione|falegnameria|restauro|tornio)\b/.test(
+      lower,
+    ) || /[àèéìòù]/.test(lower);
+
+  const hasEnglishMarkers =
+    /\b(hi|hello|hey|i|would|like|want|prefer|can|am|the|and|with|for|in|at|to|my|have|not|don't|crafts|wood|woodworking|pottery|ceramics|tailoring|sewing|baking|hours|week|work|job|zero|beginner|village|programming)\b/.test(
+      lower,
+    );
+
+  if (hasItalianMarkers && !hasEnglishMarkers) return "it";
+  if (hasEnglishMarkers && !hasItalianMarkers) return "en";
+  return currentLang || detectLanguageFromText(text);
 }
 
 async function readResponse(response, fallbackError) {
@@ -153,18 +147,26 @@ async function readResponse(response, fallbackError) {
   return data;
 }
 
-function parseAssistantContent(content) {
+function parseAssistantContent(rawContent) {
+  const stepMatch = rawContent.match(/^\s*\[\[STEP:(\d+|DONE)\]\]\s*/i);
+  const parsedStep = stepMatch
+    ? stepMatch[1].toUpperCase() === "DONE"
+      ? "DONE"
+      : Number(stepMatch[1])
+    : null;
+
+  const cleanContent = rawContent.replace(/^\s*\[\[STEP:[^\]]+\]\]\s*/i, "");
   const fencedRegex = /```(?:includo-courses|json)\s*([\s\S]*?)```/i;
-  const match = content.match(fencedRegex);
+  const match = cleanContent.match(fencedRegex);
 
   if (!match) {
-    return { intro: content, courses: [], outro: "" };
+    return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
   }
 
   try {
     const parsed = JSON.parse(match[1].trim());
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      return { intro: content, courses: [], outro: "" };
+      return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
     }
 
     const courses = parsed
@@ -187,48 +189,195 @@ function parseAssistantContent(content) {
       }));
 
     if (courses.length === 0) {
-      return { intro: content, courses: [], outro: "" };
+      return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
     }
 
     const matchStart = match.index ?? 0;
     const matchEnd = matchStart + match[0].length;
-    const intro = content.slice(0, matchStart).trim();
-    const outro = content.slice(matchEnd).trim();
+    const intro = cleanContent.slice(0, matchStart).trim();
+    const outro = cleanContent.slice(matchEnd).trim();
 
-    return { intro, courses, outro };
+    return { intro, courses, outro, step: parsedStep };
   } catch {
-    return { intro: content, courses: [], outro: "" };
+    return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
   }
 }
 
-function formatCoursesSummary(courses, t) {
-  const body = courses
-    .map((course, idx) => {
-      const skillsLine = course.skills.length
-        ? `${t.summarySkills}${course.skills.join(", ")}\n`
-        : "";
-      const reasonLine = course.whyItFits
-        ? `${t.summaryReason}${course.whyItFits}\n`
-        : "";
-      return (
-        `\n${idx + 1}. ${course.title}\n` +
-        t.summaryCost +
-        `${t.summaryModality}${course.modality}\n` +
-        `${t.summaryDuration}${course.duration}\n` +
-        skillsLine +
-        reasonLine
-      );
-    })
-    .join("");
-
-  return `${t.summaryHeader}${body}${t.summaryFooter}`;
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
 
-function OrientationProgressBar({ userReplyCount, isCompleted, t }) {
+function wrapCanvasText(ctx, text, maxWidth) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+function generateCoursesPngBlob(courses, t) {
+  return new Promise((resolve) => {
+    const scale = 2;
+    const width = 760;
+    const padX = 40;
+    const cardPad = 24;
+    const innerWidth = width - padX * 2 - cardPad * 2;
+
+    const measureCanvas = document.createElement("canvas");
+    const mCtx = measureCanvas.getContext("2d");
+
+    const prepared = courses.map((course, idx) => {
+      mCtx.font = "bold 20px system-ui, -apple-system, sans-serif";
+      const titleLines = wrapCanvasText(
+        mCtx,
+        `${idx + 1}. ${course.title}`,
+        innerWidth,
+      );
+
+      mCtx.font = "600 13px system-ui, -apple-system, sans-serif";
+      const metaText = `${t.freeBadge}  ·  ${course.modality}  ·  ${course.duration}`;
+      const metaLines = wrapCanvasText(mCtx, metaText, innerWidth);
+
+      mCtx.font = "14px system-ui, -apple-system, sans-serif";
+      const skillsLines = course.skills.length
+        ? wrapCanvasText(
+            mCtx,
+            `${t.skillsHeading}: ${course.skills.join(", ")}`,
+            innerWidth,
+          )
+        : [];
+
+      const reasonLines = course.whyItFits
+        ? wrapCanvasText(
+            mCtx,
+            `${t.whyItFitsLabel} ${course.whyItFits}`,
+            innerWidth,
+          )
+        : [];
+
+      const height =
+        cardPad +
+        titleLines.length * 26 +
+        8 +
+        metaLines.length * 20 +
+        (skillsLines.length ? 10 + skillsLines.length * 20 : 0) +
+        (reasonLines.length ? 10 + reasonLines.length * 20 : 0) +
+        cardPad;
+
+      return { titleLines, metaLines, skillsLines, reasonLines, height };
+    });
+
+    const headerHeight = 116;
+    const footerHeight = 64;
+    const cardsTotalHeight = prepared.reduce(
+      (sum, item, idx) => sum + item.height + (idx > 0 ? 20 : 0),
+      0,
+    );
+    const totalHeight = headerHeight + 28 + cardsTotalHeight + footerHeight;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width * scale;
+    canvas.height = totalHeight * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#F5EFE6";
+    ctx.fillRect(0, 0, width, totalHeight);
+
+    ctx.fillStyle = "#1B4332";
+    ctx.fillRect(0, 0, width, headerHeight);
+    ctx.fillStyle = "#C85A32";
+    ctx.fillRect(0, headerHeight, width, 5);
+
+    ctx.fillStyle = "#FFFDF9";
+    ctx.font = "bold 26px system-ui, -apple-system, sans-serif";
+    ctx.fillText("IncluDO", padX, 48);
+
+    ctx.fillStyle = "#D5E5DC";
+    ctx.font = "15px system-ui, -apple-system, sans-serif";
+    ctx.fillText(t.headerSubtitle, padX, 78);
+
+    let y = headerHeight + 30;
+
+    prepared.forEach((item) => {
+      ctx.fillStyle = "#FFFDF9";
+      ctx.strokeStyle = "#DFD3C1";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(padX, y, width - padX * 2, item.height, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      let cursorY = y + cardPad + 16;
+
+      ctx.fillStyle = "#1B4332";
+      ctx.font = "bold 20px system-ui, -apple-system, sans-serif";
+      for (const line of item.titleLines) {
+        ctx.fillText(line, padX + cardPad, cursorY);
+        cursorY += 26;
+      }
+
+      cursorY += 4;
+
+      ctx.fillStyle = "#C85A32";
+      ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+      for (const line of item.metaLines) {
+        ctx.fillText(line, padX + cardPad, cursorY);
+        cursorY += 20;
+      }
+
+      if (item.skillsLines.length) {
+        cursorY += 6;
+        ctx.fillStyle = "#1B4332";
+        ctx.font = "600 14px system-ui, -apple-system, sans-serif";
+        for (const line of item.skillsLines) {
+          ctx.fillText(line, padX + cardPad, cursorY);
+          cursorY += 20;
+        }
+      }
+
+      if (item.reasonLines.length) {
+        cursorY += 6;
+        ctx.fillStyle = "#44403C";
+        ctx.font = "14px system-ui, -apple-system, sans-serif";
+        for (const line of item.reasonLines) {
+          ctx.fillText(line, padX + cardPad, cursorY);
+          cursorY += 20;
+        }
+      }
+
+      y += item.height + 20;
+    });
+
+    ctx.fillStyle = "#57534E";
+    ctx.font = "13px system-ui, -apple-system, sans-serif";
+    ctx.fillText(t.docFooterNote, padX, totalHeight - 24);
+
+    canvas.toBlob((blob) => resolve(blob), "image/png");
+  });
+}
+
+function OrientationProgressBar({ currentStepNumber, isCompleted, t }) {
   const totalSteps = t.steps.length;
   const currentStep = isCompleted
     ? totalSteps
-    : Math.min(userReplyCount + 1, totalSteps);
+    : Math.min(Math.max(currentStepNumber, 1), totalSteps);
 
   const activeStepMeta = t.steps[currentStep - 1];
 
@@ -486,8 +635,7 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [showResetModal, setShowResetModal] = useState(false);
-  const [shareModalCourses, setShareModalCourses] = useState(null);
-  const [copiedFeedback, setCopiedFeedback] = useState(false);
+  const [exportModalCourses, setExportModalCourses] = useState(null);
   const messagesEndRef = useRef(null);
 
   const activeLang = selectedLanguage || "it";
@@ -507,7 +655,7 @@ export default function App() {
           if (!getSavedLanguage()) {
             const firstUserMsg = data.messages.find((m) => m.role === "user");
             const inferred = firstUserMsg
-              ? detectLanguageFromText(firstUserMsg.content)
+              ? detectExplicitLanguage(firstUserMsg.content, null)
               : "it";
             localStorage.setItem(languageStorageKey, inferred);
             setSelectedLanguage(inferred);
@@ -539,18 +687,18 @@ export default function App() {
   }, [displayedMessages, isLoading]);
 
   useEffect(() => {
-    if (!showResetModal && !shareModalCourses) return;
+    if (!showResetModal && !exportModalCourses) return;
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         setShowResetModal(false);
-        setShareModalCourses(null);
+        setExportModalCourses(null);
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showResetModal, shareModalCourses]);
+  }, [showResetModal, exportModalCourses]);
 
   const latestRecommendedCourses = useMemo(() => {
     for (let i = serverMessages.length - 1; i >= 0; i--) {
@@ -562,10 +710,26 @@ export default function App() {
     return [];
   }, [serverMessages]);
 
-  const userReplyCount = useMemo(
-    () => serverMessages.filter((m) => m.role === "user").length,
+  const assistantReplyCount = useMemo(
+    () => serverMessages.filter((m) => m.role === "assistant").length,
     [serverMessages],
   );
+
+  const currentStepNumber = useMemo(() => {
+    for (let i = serverMessages.length - 1; i >= 0; i--) {
+      if (serverMessages[i].role === "assistant") {
+        const step =
+          serverMessages[i].step ??
+          parseAssistantContent(serverMessages[i].content).step;
+        if (step === "DONE") return t.steps.length;
+        if (typeof step === "number" && step >= 1 && step <= t.steps.length) {
+          return step;
+        }
+        break;
+      }
+    }
+    return assistantReplyCount + 1;
+  }, [serverMessages, assistantReplyCount, t.steps.length]);
 
   function handleSelectLanguage(lang) {
     localStorage.setItem(languageStorageKey, lang);
@@ -578,9 +742,8 @@ export default function App() {
     const message = input.trim();
     if (!message || isLoading) return;
 
-    let effectiveLang = selectedLanguage;
-    if (!effectiveLang) {
-      effectiveLang = detectLanguageFromText(message);
+    const effectiveLang = detectExplicitLanguage(message, selectedLanguage);
+    if (effectiveLang !== selectedLanguage) {
       localStorage.setItem(languageStorageKey, effectiveLang);
       setSelectedLanguage(effectiveLang);
     }
@@ -597,7 +760,11 @@ export default function App() {
       const response = await fetch(`${apiUrl}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, message }),
+        body: JSON.stringify({
+          sessionId,
+          message,
+          language: effectiveLang,
+        }),
       });
       const data = await readResponse(
         response,
@@ -605,7 +772,7 @@ export default function App() {
       );
       setServerMessages((current) => [
         ...current,
-        { role: "assistant", content: data.reply },
+        { role: "assistant", content: data.reply, step: data.step },
       ]);
     } catch (sendError) {
       setError(sendError.message);
@@ -617,7 +784,7 @@ export default function App() {
   async function confirmReset() {
     setError("");
     setShowResetModal(false);
-    setShareModalCourses(null);
+    setExportModalCourses(null);
     try {
       const response = await fetch(
         `${apiUrl}/api/chat/${encodeURIComponent(sessionId)}`,
@@ -637,49 +804,11 @@ export default function App() {
     }
   }
 
-  function openShareModal(courses) {
-    setCopiedFeedback(false);
-    setShareModalCourses(courses);
-  }
-
-  async function handleCopySummary(courses) {
-    const summaryText = formatCoursesSummary(courses, t);
-    try {
-      await navigator.clipboard.writeText(summaryText);
-      setCopiedFeedback(true);
-      setTimeout(() => setCopiedFeedback(false), 2500);
-    } catch {
-      setError(t.copyError);
+  async function handleDownloadImage(courses) {
+    const pngBlob = await generateCoursesPngBlob(courses, t);
+    if (pngBlob) {
+      triggerBlobDownload(pngBlob, t.imageFilename);
     }
-  }
-
-  async function handleNativeShare(courses) {
-    const summaryText = formatCoursesSummary(courses, t);
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: t.shareTitle,
-          text: summaryText,
-        });
-        return;
-      } catch (err) {
-        if (err?.name === "AbortError") return;
-      }
-    }
-    await handleCopySummary(courses);
-  }
-
-  function handleDownloadSummary(courses) {
-    const summaryText = formatCoursesSummary(courses, t);
-    const blob = new Blob([summaryText], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = t.downloadFilename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   }
 
   const hasProgress = Boolean(selectedLanguage) || serverMessages.length > 0;
@@ -704,7 +833,7 @@ export default function App() {
             <p className="text-xs text-[#D5E5DC] truncate mt-0.5">
               {selectedLanguage
                 ? t.headerSubtitle
-                : "Mestieri dei borghi · Village crafts & digital skills"}
+                : "Mestieri dei borghi · Sustainable tourism & digital skills"}
             </p>
           </div>
 
@@ -712,7 +841,7 @@ export default function App() {
             {latestRecommendedCourses.length > 0 && (
               <button
                 type="button"
-                onClick={() => openShareModal(latestRecommendedCourses)}
+                onClick={() => setExportModalCourses(latestRecommendedCourses)}
                 className="text-xs font-semibold bg-[#C85A32] hover:bg-[#B24C27] text-white px-3 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer"
                 title={t.saveOrShareBtn}
               >
@@ -722,7 +851,8 @@ export default function App() {
                   className="w-3.5 h-3.5"
                   aria-hidden="true"
                 >
-                  <path d="M13 4.5a2.5 2.5 0 1 1 .702 1.737L6.97 9.604a2.518 2.518 0 0 1 0 .792l6.733 3.367a2.5 2.5 0 1 1-.671 1.341l-6.733-3.367a2.5 2.5 0 1 1 0-3.475l6.733-3.366A2.52 2.52 0 0 1 13 4.5Z" />
+                  <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
+                  <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
                 </svg>
                 <span className="hidden xs:inline">{t.yourCoursesBtn}</span>
               </button>
@@ -745,7 +875,7 @@ export default function App() {
         {/* 5-Step Orientation Progress Indicator */}
         {selectedLanguage && (
           <OrientationProgressBar
-            userReplyCount={userReplyCount}
+            currentStepNumber={currentStepNumber}
             isCompleted={latestRecommendedCourses.length > 0}
             t={t}
           />
@@ -757,7 +887,7 @@ export default function App() {
           aria-live="polite"
           aria-relevant="additions"
         >
-          {/* Bilingual Onboarding Card with Brief ITA-ENG Description */}
+          {/* Bilingual Onboarding Card */}
           {!selectedLanguage && serverMessages.length === 0 && (
             <article className="flex items-end gap-2.5 justify-start">
               <IncluDoAvatar size="sm" />
@@ -770,13 +900,13 @@ export default function App() {
 
                   <div className="text-xs sm:text-sm text-stone-700 leading-relaxed space-y-1.5 bg-[#FAF6F0] border border-[#EAE0D0] rounded-xl p-3">
                     <p>
-                      <span className="font-semibold text-[#1B4332]">ITA:</span>{" "}
+                      <span className="font-semibold text-[#1B4332]">IT:</span>{" "}
                       Corsi <strong>100% gratuiti</strong> di artigianato e
                       competenze digitali nei borghi italiani, per imparare un
                       mestiere e costruire il tuo futuro.
                     </p>
                     <p className="border-t border-[#E6DDD0] pt-1.5">
-                      <span className="font-semibold text-[#C85A32]">ENG:</span>{" "}
+                      <span className="font-semibold text-[#C85A32]">EN:</span>{" "}
                       <strong>100% free</strong> craft and digital training
                       courses in Italian villages to learn practical skills and
                       build your future.
@@ -866,7 +996,7 @@ export default function App() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => openShareModal(courses)}
+                          onClick={() => setExportModalCourses(courses)}
                           className="text-xs font-semibold bg-[#1B4332] hover:bg-[#275A44] text-[#FFFDF9] px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer"
                         >
                           <svg
@@ -960,16 +1090,16 @@ export default function App() {
         </form>
       </section>
 
-      {/* Save / Share Recommendation Modal */}
-      {shareModalCourses && (
+      {/* Save PNG Modal */}
+      {exportModalCourses && (
         <div
           className="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
-          onClick={() => setShareModalCourses(null)}
+          onClick={() => setExportModalCourses(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="share-modal-title"
+            aria-labelledby="export-modal-title"
             className="w-full max-w-md bg-[#FFFDF9] border border-[#E6DDD0] rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4"
             onClick={(event) => event.stopPropagation()}
           >
@@ -978,7 +1108,7 @@ export default function App() {
                 <IncluDoAvatar size="md" />
                 <div>
                   <h2
-                    id="share-modal-title"
+                    id="export-modal-title"
                     className="text-base font-bold text-[#1B4332]"
                   >
                     {t.shareModalTitle}
@@ -990,7 +1120,7 @@ export default function App() {
               </div>
               <button
                 type="button"
-                onClick={() => setShareModalCourses(null)}
+                onClick={() => setExportModalCourses(null)}
                 className="text-stone-400 hover:text-stone-700 p-1 rounded-lg cursor-pointer"
                 aria-label={t.closeModalAria}
               >
@@ -998,33 +1128,50 @@ export default function App() {
               </button>
             </div>
 
-            <pre className="bg-[#FAF6F0] border border-[#E2D7C7] rounded-xl p-3.5 text-xs text-stone-700 whitespace-pre-wrap font-sans max-h-56 overflow-y-auto leading-relaxed">
-              {formatCoursesSummary(shareModalCourses, t)}
-            </pre>
+            <div className="bg-[#FAF6F0] border border-[#E2D7C7] rounded-xl p-3.5 text-xs text-stone-700 space-y-2.5 max-h-60 overflow-y-auto">
+              {exportModalCourses.map((course, idx) => (
+                <div
+                  key={`${course.title}-${idx}`}
+                  className="border-b last:border-b-0 border-[#E6DDD0] pb-2 last:pb-0 space-y-1"
+                >
+                  <p className="font-bold text-[#1B4332]">
+                    {idx + 1}. {course.title}
+                  </p>
+                  <p className="text-[#C85A32] font-medium">
+                    {t.freeBadge} · {course.modality} · {course.duration}
+                  </p>
+                  {course.skills.length > 0 && (
+                    <p>
+                      <span className="font-semibold">{t.skillsHeading}:</span>{" "}
+                      {course.skills.join(", ")}
+                    </p>
+                  )}
+                  {course.whyItFits && (
+                    <p className="text-stone-600">{course.whyItFits}</p>
+                  )}
+                </div>
+              ))}
+            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <div className="pt-1">
               <button
                 type="button"
-                onClick={() => handleCopySummary(shareModalCourses)}
-                className="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[#1B4332] hover:bg-[#275A44] text-white transition cursor-pointer"
+                onClick={() => handleDownloadImage(exportModalCourses)}
+                className="w-full px-4 py-3 rounded-xl text-xs font-semibold bg-[#C85A32] hover:bg-[#B24C27] text-white transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
               >
-                {copiedFeedback ? t.copiedBtn : t.copyBtn}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNativeShare(shareModalCourses)}
-                className="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[#C85A32] hover:bg-[#B24C27] text-white transition cursor-pointer"
-              >
-                {t.shareBtn}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDownloadSummary(shareModalCourses)}
-                className="px-3 py-2.5 rounded-xl text-xs font-semibold bg-[#EFE8DC] hover:bg-[#E4DAC9] text-stone-800 transition cursor-pointer"
-              >
-                {t.downloadBtn}
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  className="w-4 h-4"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M1 5.25A2.25 2.25 0 0 1 3.25 3h13.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5Zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 0 0 .75-.75v-2.69l-2.22-2.219a.75.75 0 0 0-1.06 0l-1.91 1.909.47.47a.75.75 0 1 1-1.06 1.06L6.53 8.091a.75.75 0 0 0-1.06 0l-2.97 2.97ZM12 7a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>{t.downloadImageBtn}</span>
               </button>
             </div>
           </div>
