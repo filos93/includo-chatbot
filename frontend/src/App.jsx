@@ -117,20 +117,36 @@ function getSavedLanguage() {
 function detectLanguageFromText(text) {
   const lower = text.toLowerCase();
   const englishHints =
-    /\b(hi|hello|hey|yes|no|the|and|with|want|learn|english|computer|hands|craft|crafts|wood|woodworking|carpentry|pottery|ceramics|tailoring|sewing|baking|bread|online|hours|week|work|job|zero|beginner|tourism|hospitality|programming|marketing|design)\b/;
+    /\b(hi|hello|hey|yes|no|the|and|with|want|learn|english|computer|hands|craft|crafts|wood|woodworking|carpentry|pottery|ceramics|tailoring|sewing|baking|bread|leather|herbalism|cosmetics|photography|online|hours|week|work|job|zero|beginner|tourism|hospitality|programming|marketing|design)\b/;
   return englishHints.test(lower) ? "en" : "it";
 }
 
 function detectExplicitLanguage(text, currentLang) {
-  const lower = ` ${text.toLowerCase().replace(/[.,!?;:()"']/g, " ")} `;
+  const lower = ` ${text.toLowerCase().replace(/[.,!?;:()"'’]/g, " ")} `;
+
+  if (
+    /\b(in\s+italiano|parliamo\s+italiano|parlare\s+italiano|lingua\s+italiana|passiamo\s+all\s+italiano|italiano\s+per\s+favore|switch\s+to\s+italian|speak\s+italian|in\s+italian|italian\s+please)\b/.test(
+      lower,
+    )
+  ) {
+    return "it";
+  }
+
+  if (
+    /\b(in\s+english|speak\s+english|switch\s+to\s+english|english\s+please|in\s+inglese|parliamo\s+inglese|parlare\s+inglese|lingua\s+inglese|passiamo\s+all\s+inglese|inglese\s+per\s+favore)\b/.test(
+      lower,
+    )
+  ) {
+    return "en";
+  }
 
   const hasItalianMarkers =
-    /\b(ciao|salve|vorrei|voglio|preferisco|posso|sono|con|nel|nella|del|della|dei|per|non|ho|un|una|mi|piace|piacerebbe|artigianato|legno|ceramica|sartoria|panificazione|presenza|remoto|ore|settimana|lavoro|zero|principiante|borgo|programmazione|falegnameria|restauro|tornio)\b/.test(
+    /\b(ciao|salve|italiano|possiamo|parlare|parliamo|lingua|passiamo|continuiamo|grazie|vorrei|voglio|preferisco|posso|sono|con|nel|nella|del|della|dei|per|non|ho|un|una|mi|piace|piacerebbe|artigianato|legno|ceramica|sartoria|panificazione|pelletteria|cuoio|erboristeria|cosmesi|fotografia|turismo|accoglienza|presenza|remoto|ore|settimana|lavoro|zero|principiante|borgo|programmazione|falegnameria|restauro|tornio)\b/.test(
       lower,
     ) || /[àèéìòù]/.test(lower);
 
   const hasEnglishMarkers =
-    /\b(hi|hello|hey|i|would|like|want|prefer|can|am|the|and|with|for|in|at|to|my|have|not|don't|crafts|wood|woodworking|pottery|ceramics|tailoring|sewing|baking|hours|week|work|job|zero|beginner|village|programming)\b/.test(
+    /\b(hi|hello|hey|english|speak|switch|thanks|thank|i|would|like|want|prefer|can|am|the|and|with|for|at|to|my|have|not|don\s+t|crafts|wood|woodworking|pottery|ceramics|tailoring|sewing|baking|leather|herbalism|cosmetics|photography|hospitality|hours|week|work|job|zero|beginner|village|programming)\b/.test(
       lower,
     );
 
@@ -148,14 +164,21 @@ async function readResponse(response, fallbackError) {
 }
 
 function parseAssistantContent(rawContent) {
-  const stepMatch = rawContent.match(/^\s*\[\[STEP:(\d+|DONE)\]\]\s*/i);
+  const stepMatch = rawContent.match(
+    /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i,
+  );
   const parsedStep = stepMatch
     ? stepMatch[1].toUpperCase() === "DONE"
       ? "DONE"
       : Number(stepMatch[1])
     : null;
 
-  const cleanContent = rawContent.replace(/^\s*\[\[STEP:[^\]]+\]\]\s*/i, "");
+  const cleanContent = rawContent
+    .replace(
+      /^\s*(?:\*{1,2})?\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}(?:\*{1,2})?\s*/i,
+      "",
+    )
+    .replace(/\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/gi, "");
   const fencedRegex = /```(?:includo-courses|json)\s*([\s\S]*?)```/i;
   const match = cleanContent.match(fencedRegex);
 
@@ -383,7 +406,7 @@ function OrientationProgressBar({ currentStepNumber, isCompleted, t }) {
 
   return (
     <div
-      className="bg-[#F5EFE6] border-b border-[#E3D8C8] px-4 sm:px-6 py-2.5 select-none"
+      className="shrink-0 bg-[#F5EFE6] border-b border-[#E3D8C8] px-4 sm:px-6 py-2.5 select-none"
       role="progressbar"
       aria-label={t.progressAriaLabel}
       aria-valuemin={1}
@@ -636,7 +659,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [showResetModal, setShowResetModal] = useState(false);
   const [exportModalCourses, setExportModalCourses] = useState(null);
-  const messagesEndRef = useRef(null);
+  const chatContainerRef = useRef(null);
 
   const activeLang = selectedLanguage || "it";
   const t = translations[activeLang];
@@ -683,7 +706,10 @@ export default function App() {
   }, [selectedLanguage, activeLang, serverMessages]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop =
+        chatContainerRef.current.scrollHeight;
+    }
   }, [displayedMessages, isLoading]);
 
   useEffect(() => {
@@ -710,26 +736,27 @@ export default function App() {
     return [];
   }, [serverMessages]);
 
-  const assistantReplyCount = useMemo(
-    () => serverMessages.filter((m) => m.role === "assistant").length,
-    [serverMessages],
-  );
+  const { currentStepNumber, isStepDoneFlag } = useMemo(() => {
+    let highestStep = 1;
+    let done = false;
 
-  const currentStepNumber = useMemo(() => {
-    for (let i = serverMessages.length - 1; i >= 0; i--) {
-      if (serverMessages[i].role === "assistant") {
-        const step =
-          serverMessages[i].step ??
-          parseAssistantContent(serverMessages[i].content).step;
-        if (step === "DONE") return t.steps.length;
-        if (typeof step === "number" && step >= 1 && step <= t.steps.length) {
-          return step;
-        }
-        break;
+    for (const msg of serverMessages) {
+      if (msg.role !== "assistant") continue;
+      const step = msg.step ?? parseAssistantContent(msg.content).step;
+      if (step === "DONE") {
+        highestStep = t.steps.length;
+        done = true;
+      } else if (
+        typeof step === "number" &&
+        step >= 1 &&
+        step <= t.steps.length
+      ) {
+        highestStep = Math.max(highestStep, step);
       }
     }
-    return assistantReplyCount + 1;
-  }, [serverMessages, assistantReplyCount, t.steps.length]);
+
+    return { currentStepNumber: highestStep, isStepDoneFlag: done };
+  }, [serverMessages, t.steps.length]);
 
   function handleSelectLanguage(lang) {
     localStorage.setItem(languageStorageKey, lang);
@@ -814,26 +841,26 @@ export default function App() {
   const hasProgress = Boolean(selectedLanguage) || serverMessages.length > 0;
 
   return (
-    <main className="h-[100dvh] sm:min-h-screen bg-gradient-to-br from-[#F3EDE2] via-[#EAE0D0] to-[#DFD2BE] flex flex-col items-center justify-center p-0 sm:p-6">
-      <section
-        className="w-full max-w-2xl bg-[#FFFDF9] h-[100dvh] sm:h-[88vh] sm:max-h-[840px] rounded-none sm:rounded-3xl shadow-xl border-0 sm:border sm:border-[#DFD5C5] flex flex-col overflow-hidden"
+    <div className="min-h-screen bg-gradient-to-br from-[#F3EDE2] via-[#EAE0D0] to-[#DFD2BE] text-stone-800 flex items-center justify-center p-2 sm:p-4">
+      <main
+        className="w-full max-w-2xl bg-[#FFFDF9] h-[94vh] sm:h-[90vh] min-h-[540px] max-h-[820px] rounded-3xl shadow-xl border border-[#DFD5C5] flex flex-col overflow-hidden"
         aria-label="IncluDO Orientation Chat"
       >
-        {/* Header */}
-        <header className="bg-[#1B4332] text-[#FFFDF9] px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-2.5 border-b-2 border-[#C85A32]">
+        {/* Chat Header */}
+        <header className="shrink-0 bg-[#1B4332] text-[#FFFDF9] px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-2.5 border-b-2 border-[#C85A32]">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">
                 IncluDO
               </h1>
               <span className="hidden sm:inline-block text-[11px] font-medium uppercase tracking-wider bg-[#C85A32] text-white px-2 py-0.5 rounded-full">
-                {selectedLanguage ? t.headerBadge : "IT · EN"}
+                {selectedLanguage ? t.headerBadge : "Orientamento · Guidance"}
               </span>
             </div>
             <p className="text-xs text-[#D5E5DC] truncate mt-0.5">
               {selectedLanguage
                 ? t.headerSubtitle
-                : "Mestieri dei borghi · Sustainable tourism & digital skills"}
+                : "Mestieri dei borghi, turismo e digitale · Village crafts, tourism & digital"}
             </p>
           </div>
 
@@ -863,11 +890,15 @@ export default function App() {
               onClick={() => setShowResetModal(true)}
               disabled={isLoading || !hasProgress}
               title={
-                hasProgress ? t.newChatTitleActive : t.newChatTitleDisabled
+                !selectedLanguage
+                  ? "Nessuna conversazione attiva da azzerare · No active conversation to reset"
+                  : hasProgress
+                    ? t.newChatTitleActive
+                    : t.newChatTitleDisabled
               }
               className="text-xs font-medium bg-[#275A44] hover:bg-[#326E54] disabled:opacity-40 text-[#F6E8D5] border border-[#3D7D61] px-3 py-2 rounded-xl transition cursor-pointer disabled:cursor-not-allowed"
             >
-              {t.newChatBtn}
+              {selectedLanguage ? t.newChatBtn : "Nuova chat · New chat"}
             </button>
           </div>
         </header>
@@ -876,13 +907,14 @@ export default function App() {
         {selectedLanguage && (
           <OrientationProgressBar
             currentStepNumber={currentStepNumber}
-            isCompleted={latestRecommendedCourses.length > 0}
+            isCompleted={latestRecommendedCourses.length > 0 || isStepDoneFlag}
             t={t}
           />
         )}
 
         {/* Conversation Feed */}
         <div
+          ref={chatContainerRef}
           className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 includo-chat-wallpaper"
           aria-live="polite"
           aria-relevant="additions"
@@ -1039,13 +1071,12 @@ export default function App() {
               </div>
             </div>
           )}
-          <div ref={messagesEndRef} />
         </div>
 
         {/* Error Banner */}
         {error && (
           <p
-            className="px-5 py-2.5 text-xs sm:text-sm text-[#9E3518] bg-[#FDF0EC] border-t border-[#F3CFC4]"
+            className="shrink-0 px-5 py-2.5 text-xs sm:text-sm text-[#9E3518] bg-[#FDF0EC] border-t border-[#F3CFC4]"
             role="alert"
           >
             {error}
@@ -1055,7 +1086,7 @@ export default function App() {
         {/* Composer */}
         <form
           onSubmit={handleSend}
-          className="p-3 sm:p-4 bg-[#FFFDF9] border-t border-[#E6DDD0] flex items-center gap-2.5"
+          className="shrink-0 p-3 sm:p-4 bg-[#FFFDF9] border-t border-[#E6DDD0] flex items-center gap-2.5"
         >
           <label className="sr-only" htmlFor="chat-message">
             {t.inputAriaLabel}
@@ -1088,7 +1119,7 @@ export default function App() {
             </svg>
           </button>
         </form>
-      </section>
+      </main>
 
       {/* Save PNG Modal */}
       {exportModalCourses && (
@@ -1224,6 +1255,6 @@ export default function App() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

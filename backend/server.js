@@ -131,6 +131,20 @@ app.post('/api/chat', async (req, res) => {
       ? existingSession.messages.slice(-39)
       : [];
 
+    // Determine current active step from the last assistant turn (defaults to 1)
+    let currentStep = 1;
+    for (let i = history.length - 1; i >= 0; i--) {
+      if (history[i].role === 'assistant') {
+        const prevStep = history[i].step;
+        if (prevStep === 'DONE') {
+          currentStep = 'DONE';
+        } else if (typeof prevStep === 'number' && prevStep >= 1 && prevStep <= 5) {
+          currentStep = prevStep;
+        }
+        break;
+      }
+    }
+
     // Append current user message
     const updatedHistory = [
       ...history,
@@ -140,25 +154,47 @@ app.post('/api/chat', async (req, res) => {
     // 2. Build semantic query from all user messages in the conversation so far
     const aggregatedUserContext = updatedHistory
       .filter((m) => m.role === 'user')
-      .slice(-5)
+      .slice(-20)
       .map((m) => m.content.slice(0, 1000))
       .join(' | ');
 
-    // 3. Retrieve relevant courses via RAG
-    const relevantCourses = await retrieveRelevantCourses(aggregatedUserContext, 4);
+    // 3. Retrieve relevant courses via RAG (8 results to support primary + complementary matches)
+    const relevantCourses = await retrieveRelevantCourses(aggregatedUserContext, 8);
 
-    // 4. Construct system prompt & call Gemini
-    const systemPrompt = buildSystemPrompt(relevantCourses, normalizedLanguage);
+    // 4. Construct system prompt anchored to currentStep & call Gemini
+    const systemPrompt = buildSystemPrompt(
+      relevantCourses,
+      normalizedLanguage,
+      currentStep
+    );
     const rawAssistantReply = await generateChatReply(systemPrompt, updatedHistory);
 
-    const stepMatch = rawAssistantReply.match(/^\s*\[\[STEP:(\d+|DONE)\]\]\s*/i);
-    const parsedStep = stepMatch
+    const stepMatch = rawAssistantReply.match(
+      /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i
+    );
+    const rawParsedStep = stepMatch
       ? stepMatch[1].toUpperCase() === 'DONE'
         ? 'DONE'
         : Number(stepMatch[1])
       : null;
+
+    // Enforce monotonic single-step progression (never skip steps or lose state)
+    let parsedStep = currentStep;
+    if (typeof currentStep === 'number') {
+      const allowedNextStep = currentStep < 5 ? currentStep + 1 : 'DONE';
+      if (rawParsedStep === currentStep || rawParsedStep === allowedNextStep) {
+        parsedStep = rawParsedStep;
+      }
+    } else if (currentStep === 'DONE') {
+      parsedStep = 'DONE';
+    }
+
     const assistantReply = rawAssistantReply
-      .replace(/^\s*\[\[STEP:[^\]]+\]\]\s*/i, '')
+      .replace(
+        /^\s*(?:\*{1,2})?\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}(?:\*{1,2})?\s*/i,
+        ''
+      )
+      .replace(/\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/gi, '')
       .trim();
 
     // 5. Persist updated conversation in MongoDB

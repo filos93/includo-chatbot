@@ -32,6 +32,22 @@
     "remote": false
   },
   {
+    "id": "course-pelletteria-artigianale",
+    "title": "Pelletteria Artigianale e Lavorazione del Cuoio",
+    "description": "Apprendi in bottega il taglio del cuoio a concia vegetale, la cucitura a mano con due aghi, la punzonatura e la creazione di accessori durevoli da proporre nei laboratori aperti ai visitatori.",
+    "skills": ["Taglio del cuoio", "Cucitura a mano", "Punzonatura e incisione", "Rifinitura bordi"],
+    "duration": "3 mesi",
+    "remote": false
+  },
+  {
+    "id": "course-erboristeria-cosmesi",
+    "title": "Erboristeria e Cosmesi Naturale del Territorio",
+    "description": "Scopri il riconoscimento delle piante officinali locali, l'estrazione di oleoliti e la preparazione artigianale di saponi e unguenti naturali per workshop sensoriali nel borgo.",
+    "skills": ["Piante officinali", "Estrazione oleoliti", "Saponificazione naturale", "Confezionamento sostenibile"],
+    "duration": "2 mesi",
+    "remote": false
+  },
+  {
     "id": "course-digital-marketing-botteghe",
     "title": "Digital Marketing e Storytelling per l'Artigianato",
     "description": "Impara a raccontare e promuovere le botteghe storiche e i workshop turistici online attraverso social media, fotografia di prodotto, gestione prenotazioni ed e-commerce locale.",
@@ -53,6 +69,30 @@
     "description": "Progetta interfacce intuitive e percorsi digitali accessibili per valorizzare i mestieri tradizionali, le mappe dei borghi e la prenotazione di workshop artigianali.",
     "skills": ["UX Research", "Wireframing", "Figma", "Accessibilità Web"],
     "duration": "3 mesi",
+    "remote": true
+  },
+  {
+    "id": "course-fotografia-video-borghi",
+    "title": "Fotografia di Prodotto e Video Storytelling per il Territorio",
+    "description": "Impara a fotografare manufatti artigianali e a realizzare brevi video emozionali anche con lo smartphone per raccontare il dietro le quinte delle botteghe e attrarre turismo culturale.",
+    "skills": ["Fotografia di prodotto", "Illuminazione naturale", "Video editing mobile", "Storytelling visivo"],
+    "duration": "2 mesi",
+    "remote": true
+  },
+  {
+    "id": "course-turismo-esperienziale",
+    "title": "Gestione del Turismo Esperienziale e Accoglienza Sostenibile",
+    "description": "Acquisisci competenze pratiche per organizzare visite guidate nelle botteghe, gestire calendari di prenotazione online e comunicare con viaggiatori italiani e internazionali.",
+    "skills": ["Progettazione esperienze", "Gestione prenotazioni", "Accoglienza turistica", "Turismo sostenibile"],
+    "duration": "2 mesi",
+    "remote": true
+  },
+  {
+    "id": "course-ai-produttivita-botteghe",
+    "title": "Intelligenza Artificiale Pratica per Botteghe e Piccole Imprese",
+    "description": "Usa gli strumenti di intelligenza artificiale in modo semplice e sicuro per tradurre schede dei workshop per i turisti, scrivere testi promozionali e organizzare il lavoro quotidiano.",
+    "skills": ["Prompting pratico", "Traduzione multilingua", "Creazione testi e cataloghi", "Organizzazione digitale"],
+    "duration": "2 mesi",
     "remote": true
   }
 ]
