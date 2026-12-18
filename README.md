@@ -4,6 +4,11 @@
 
 It guides users through a structured 5-step orientation flow, recommends tailored courses rendered as interactive cards, and lets users export their recommended paths as a downloadable PNG summary.
 
+## Live Demo
+
+- **Web App**: https://includo-chatbot-frontend.vercel.app
+- **API Health Check**: https://includo-chatbot-backend.vercel.app/api/health
+
 ---
 
 ## Features
@@ -67,7 +72,7 @@ npm install
 cp .env.example .env
 ```
 
-Fill in your `backend/.env` with your real values (MongoDB URI, Gemini API key, and optional `INGEST_API_KEY` / `CRON_SECRET`). Start the backend:
+Fill in `backend/.env` with your real values (`INGEST_API_KEY` is optional locally; `CRON_SECRET` is only needed on Vercel Production). Start the backend:
 
 ```bash
 npm run dev
@@ -100,66 +105,33 @@ Open the local URL shown in the terminal (typically `http://localhost:5173`).
 
 ### Backend (`backend/.env` & Vercel Backend Project)
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| *(MongoDB URI)* | Yes | Your MongoDB Atlas connection string (use the exact variable name from `backend/.env.example`) |
-| *(Gemini API Key)* | Yes | Your Google Gemini API key (use the exact variable name from `backend/.env.example`) |
-| `INGEST_API_KEY` | Yes (Vercel) | Secret key required in the `x-ingest-key` header for `POST /api/courses/ingest` |
-| `CRON_SECRET` | Yes (Vercel) | Secret token used to authorize `GET /api/cron/keepalive` |
-| `FRONTEND_URL` | Recommended | Live frontend URL (no trailing slash) for CORS configuration |
+| Variable | Required | Vercel Type | Description |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | Yes | Secret (Prod) | Google AI Studio API key |
+| `GEMINI_CHAT_MODEL` | Yes | Config (Prod) | Gemini chat model ID (e.g., `gemini-3.5-flash-lite`) |
+| `GEMINI_EMBEDDING_MODEL` | Yes | Config (Prod) | Gemini embedding model ID (e.g., `gemini-embedding-001`) |
+| `MONGODB_URI` | Yes | Secret (Prod) | MongoDB Atlas connection string |
+| `MONGODB_DB_NAME` | Yes | Config (Prod) | Target MongoDB database name (e.g., `includo_db`) |
+| `INGEST_API_KEY` | Yes (Vercel) | Secret (Prod) | Random key required in `x-ingest-key` header for `POST /api/courses/ingest` |
+| `CRON_SECRET` | Yes (Vercel) | Secret (Prod) | Random token (16+ chars) used to authorize `GET /api/cron/keepalive` |
+| `FRONTEND_URL` | Recommended | Config (Prod) | Live frontend URL (no trailing slash) for CORS; use `http://localhost:5173` locally |
 
-> Do **not** set `PORT` on Vercel—it is managed automatically.
+> Do **not** set `PORT` on Vercel—`server.js` skips `app.listen()` in serverless mode (keep `PORT=5001` only in local `backend/.env`). Save a copy of each **Secret** in a password manager before saving in Vercel, as Secret values cannot be viewed afterward.
 
 ### Frontend (`frontend/.env` & Vercel Frontend Project)
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `VITE_API_URL` | No | Leave unset to use relative `/api/...` routes via Vite proxy (local) and `frontend/vercel.json` rewrites (production). Only set if calling a separate backend origin directly (no trailing slash). |
+| `VITE_API_URL` | No | Leave unset to use relative `/api/...` routes via Vite proxy (local) and `frontend/vercel.json` rewrites (production). Only set if calling a separate backend origin directly (no trailing slash; requires `FRONTEND_URL` on the backend). Never put secrets in `VITE_*` variables. |
 
 ---
 
-## Deploying to Vercel
+## Deployment (Vercel)
 
-This repository is structured as two independent Vercel projects: **`backend/`** and **`frontend/`**.
+This monorepo deploys as two separate Vercel projects:
 
-### 1. Pre-Deployment Check
-
-Verify that no `.env` files are tracked by Git:
-
-```bash
-git ls-files | grep -E '(^|/)\.env($|\.)'
-```
-
-Only `.env.example` files should appear. Push your changes to GitHub.
-
-### 2. Deploy the Backend
-
-1. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` so Vercel serverless functions can connect.
-2. Generate two random secrets (one for `INGEST_API_KEY`, one for `CRON_SECRET`):
-   ```bash
-   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   ```
-3. In Vercel, import the repository with:
-   - **Root Directory**: `backend`
-   - **Framework Preset**: Express (or Other)
-4. Add your environment variables (MongoDB URI, Gemini API key, `INGEST_API_KEY`, `CRON_SECRET`). Leave `FRONTEND_URL` blank until the frontend is deployed.
-5. Deploy and copy your live backend URL (e.g., `https://includo-backend.vercel.app`).
-6. Verify the health endpoint: `https://<your-backend-url>/api/health`.
-7. If your database is empty, seed the courses once:
-   ```bash
-   curl -X POST https://<your-backend-url>/api/courses/ingest \
-     -H "x-ingest-key: YOUR_INGEST_API_KEY"
-   ```
-
-### 3. Deploy the Frontend
-
-1. Open `frontend/vercel.json` and replace `YOUR-BACKEND-URL.vercel.app` with your real backend hostname (no trailing slash).
-2. Commit and push the change to GitHub.
-3. In Vercel, import the same repository again with:
-   - **Root Directory**: `frontend`
-   - **Framework Preset**: Vite
-4. Leave `VITE_API_URL` unset and click **Deploy**.
-5. Once live, copy the frontend URL and set `FRONTEND_URL` in the **backend** Vercel project's Environment Variables (no trailing slash).
+- **Backend** (`Root Directory`: `backend`, Framework: Express/Other): Set the backend environment variables in Production (Secrets: `GEMINI_API_KEY`, `MONGODB_URI`, `INGEST_API_KEY`, `CRON_SECRET`; Config: `GEMINI_CHAT_MODEL`, `GEMINI_EMBEDDING_MODEL`, `MONGODB_DB_NAME`, and `FRONTEND_URL` once the frontend is live). Skip `PORT` and allow `0.0.0.0/0` in MongoDB Atlas Network Access. If the database is empty, seed once via `POST /api/courses/ingest` with the `x-ingest-key` header.
+- **Frontend** (`Root Directory`: `frontend`, Framework: Vite): Point `/api/:path*` in `frontend/vercel.json` to the backend's production domain (not a hashed deployment URL), leave `VITE_API_URL` unset, and deploy. After adding `FRONTEND_URL` to the backend, redeploy the backend once.
 
 ---
 
