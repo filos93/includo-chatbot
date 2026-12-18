@@ -6,3 +6,5 @@ dist/
 .DS_Store
 TODO.md
 ARCHIVE.md
+.vercel/
+*.log

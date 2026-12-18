@@ -14,12 +14,102 @@ const PORT = Number(process.env.PORT || 5001);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const maxMessageLength = 4000;
 
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:5173' }));
+const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const STEP_TAG_RE = /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i;
+const STEP_TAG_SOURCE = /\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/.source;
+
+const FENCED_STEP_TAG_RE = new RegExp(
+  '```[a-zA-Z0-9_-]*\\s*' + STEP_TAG_SOURCE + '\\s*```',
+  'gi'
+);
+const BOLD_BACKTICK_TAG_RE = new RegExp(
+  '(^|[\\s])(\\*\\*|\\*|__|_)(`{1,2})[ \\t]*' +
+    STEP_TAG_SOURCE +
+    '[ \\t]*\\3\\2(?=$|[\\s.,;:!?])',
+  'gi'
+);
+const BACKTICK_BOLD_TAG_RE = new RegExp(
+  '(^|[\\s])(`{1,2})(\\*\\*|\\*|__|_)[ \\t]*' +
+    STEP_TAG_SOURCE +
+    '[ \\t]*\\3\\2(?=$|[\\s.,;:!?])',
+  'gi'
+);
+const WRAPPED_STEP_TAG_RE = new RegExp(
+  '(^|[\\s])(\\*\\*|\\*|__|_|`{1,2})[ \\t]*' +
+    STEP_TAG_SOURCE +
+    '[ \\t]*\\2(?=$|[\\s.,;:!?])',
+  'gi'
+);
+const BARE_STEP_TAG_RE = new RegExp(STEP_TAG_SOURCE, 'gi');
+
+/**
+ * Strips hidden [STEP:...] tags (including Markdown/backtick wrappers)
+ * and any orphaned empty backtick artifacts left behind by the LLM.
+ *
+ * @param {string} rawText
+ * @returns {string}
+ */
+function stripStepTag(rawText) {
+  if (typeof rawText !== 'string') return '';
+
+  return rawText
+    .replace(FENCED_STEP_TAG_RE, '')
+    .replace(BOLD_BACKTICK_TAG_RE, '$1')
+    .replace(BACKTICK_BOLD_TAG_RE, '$1')
+    .replace(WRAPPED_STEP_TAG_RE, '$1')
+    .replace(BARE_STEP_TAG_RE, '')
+    .replace(/^[ \t]*`{1,2}(?:[ \t]+`{1,2})*[ \t]*$/gm, '')
+    .replace(/^[ \t]*`[ \t]*`(?=\s|$)/gm, '')
+    .replace(/(?:^|[ \t])`[ \t]*`[ \t]*$/gm, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/(?<=\S)[ \t]{2,}(?=\S)/g, ' ')
+    .trim();
+}
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || ALLOWED_ORIGINS.includes(origin.replace(/\/+$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 
 // Health check
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: 'IncluDO Orientation AI' });
+});
+
+// Daily Vercel Cron target to keep MongoDB Atlas free-tier active
+app.get('/api/cron/keepalive', async (req, res) => {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret) {
+    return res.status(503).json({ error: 'CRON_SECRET non configurato.' });
+  }
+  if (req.get('authorization') !== `Bearer ${cronSecret}`) {
+    return res.status(401).json({ error: 'Non autorizzato.' });
+  }
+
+  try {
+    const db = await getDb();
+    await db.collection('keepalive').updateOne(
+      { _id: 'ping' },
+      { $set: { lastSeen: new Date() } },
+      { upsert: true }
+    );
+    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('Keepalive error:', error);
+    res.status(500).json({ error: 'Errore nel keepalive del database.' });
+  }
 });
 
 /**
@@ -29,6 +119,9 @@ app.get('/api/health', (_req, res) => {
  */
 app.post('/api/courses/ingest', async (req, res) => {
   try {
+    if (process.env.VERCEL && !process.env.INGEST_API_KEY) {
+      return res.status(503).json({ error: 'INGEST_API_KEY non configurata.' });
+    }
     if (
       process.env.INGEST_API_KEY &&
       req.get('x-ingest-key') !== process.env.INGEST_API_KEY
@@ -169,9 +262,7 @@ app.post('/api/chat', async (req, res) => {
     );
     const rawAssistantReply = await generateChatReply(systemPrompt, updatedHistory);
 
-    const stepMatch = rawAssistantReply.match(
-      /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i
-    );
+    const stepMatch = rawAssistantReply.match(STEP_TAG_RE);
     const rawParsedStep = stepMatch
       ? stepMatch[1].toUpperCase() === 'DONE'
         ? 'DONE'
@@ -189,13 +280,7 @@ app.post('/api/chat', async (req, res) => {
       parsedStep = 'DONE';
     }
 
-    const assistantReply = rawAssistantReply
-      .replace(
-        /^\s*(?:\*{1,2})?\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}(?:\*{1,2})?\s*/i,
-        ''
-      )
-      .replace(/\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/gi, '')
-      .trim();
+    const assistantReply = stripStepTag(rawAssistantReply);
 
     // 5. Persist updated conversation in MongoDB
     const finalHistory = [
@@ -238,16 +323,20 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: 'Si è verificato un errore durante la richiesta.' });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`IncluDO Backend running on http://localhost:${PORT}`);
-});
-
-async function shutdown() {
-  server.close(async () => {
-    await closeDb();
-    process.exit(0);
+if (!process.env.VERCEL) {
+  const server = app.listen(PORT, () => {
+    console.log(`IncluDO Backend running on http://localhost:${PORT}`);
   });
+
+  const shutdown = () => {
+    server.close(async () => {
+      await closeDb();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+export default app;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 
-const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:5001";
+const apiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const sessionStorageKey = "includo_session_id";
 const languageStorageKey = "includo_language";
 
@@ -156,9 +156,22 @@ function detectExplicitLanguage(text, currentLang) {
 }
 
 async function readResponse(response, fallbackError) {
-  const data = await response.json();
+  const raw = await response.text();
+  let data = null;
+
+  if (raw) {
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = null;
+    }
+  }
+
   if (!response.ok) {
-    throw new Error(data.error || fallbackError);
+    throw new Error(data?.error || fallbackError);
+  }
+  if (data === null) {
+    throw new Error(fallbackError);
   }
   return data;
 }
