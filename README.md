@@ -137,4 +137,4 @@ This monorepo deploys as two separate Vercel projects:
 
 ## License
 
-All rights reserved.
+All rights reserved. See MIT License.
