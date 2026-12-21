@@ -1,13 +1,14 @@
 # IncluDO
 
-**IncluDO** is a bilingual (Italian & English) RAG-based orientation chatbot designed to help users discover **100% free** training courses in Italian village crafts (*artigianato dei borghi*), sustainable tourism, and digital skills.
+**IncluDO** is a prototype bilingual (Italian & English) RAG-based orientation chatbot built for a master's project. It demonstrates how an AI assistant can match users with **free** training pathways in Italian village crafts (*artigianato dei borghi*), sustainable tourism, and digital skills.
 
-It guides users through a structured 5-step orientation flow, recommends tailored courses rendered as interactive cards, and lets users export their recommended paths as a downloadable PNG summary.
+It guides users through a structured 5-step orientation flow, recommends matching items from a curated sample catalog as interactive cards, and lets users export their recommended paths as a downloadable PNG summary.
+
+> **Disclaimer:** IncluDO is an educational prototype using a **simulated dataset**. The courses, schedules, and details shown are for demonstration purposes only and do not represent live, enrollable programs.
 
 ## Live Demo
 
 - **Web App**: https://includo-chatbot-frontend.vercel.app
-- **API Health Check**: https://includo-chatbot-backend.vercel.app/api/health
 
 ---
 
@@ -15,10 +16,21 @@ It guides users through a structured 5-step orientation flow, recommends tailore
 
 - **Bilingual Onboarding & Auto-Detection**: Seamless Italian (`IT`) and English (`EN`) experience with explicit language switching and automatic detection.
 - **5-Step Guided Orientation**: Tracks progress across *Interest*, *Time*, *Format (Remote/In-person)*, *Goal*, and *Level*.
-- **RAG Course Recommendations**: Uses MongoDB and the Gemini API to match user profiles against available courses and display structured recommendation cards.
+- **RAG Course Recommendations**: Uses MongoDB and the Gemini API to match user profiles against a curated sample course catalog and display structured recommendation cards.
 - **PNG Export**: Users can download a formatted PNG card of their recommended courses directly from the browser.
 - **Persistent Sessions**: Conversation history is stored in MongoDB and tied to a browser session ID.
 - **Serverless-Ready**: Configured for deployment on Vercel with MongoDB connection pooling, Vite dev proxying, production API rewrites, and a daily keep-alive cron job.
+
+---
+
+## Security & Guardrails
+
+- **Shared Serverless Rate Limiting**: `POST /api/chat` enforces **20 requests/minute per IP** across parallel Vercel instances using an atomic `findOneAndUpdate` counter in MongoDB (`rate_limits`). Client IPs are SHA-256 hashed before storage—no raw IPs are persisted.
+- **Automatic Cleanup (TTL Index)**: `ensureRateLimitIndex()` programmatically creates and maintains a MongoDB TTL index (`expiresAt_1`, `expireAfterSeconds: 0`) on cold start so expired rate-limit buckets are automatically purged[span_0](start_span)[span_0](end_span).
+- **Input Validation & Fail-Closed Secrets**: Enforces a 1 MB JSON body limit (`413`), malformed JSON handling (`400`), 4,000-character message cap (`400`), and strict string validation against NoSQL operator injection. Protected endpoints (`/api/cron/keepalive`, `/api/courses/ingest`) fail closed when `CRON_SECRET` or `INGEST_API_KEY` are missing.
+- **Least-Privilege Database Access**: MongoDB Atlas credentials are scoped strictly to `readWrite` on `includo_db`.
+- **Client-Side Privacy**: Browser `localStorage` stores only `includo_language` and an anonymous `includo_session_id` UUID—no API keys, credentials, or PII[span_1](start_span)[span_1](end_span).
+- **AI Safety & Grounding**: Resists prompt-injection attempts without leaking system instructions or internal `[STEP:...]` tags[span_2](start_span)[span_2](end_span), and declines out-of-scope queries without fabricating courses or contact details[span_3](start_span)[span_3](end_span).
 
 ---
 
@@ -35,7 +47,7 @@ It guides users through a structured 5-step orientation flow, recommends tailore
 ```text
 .
 ├── backend/
-│   ├── data/              # Course data files for RAG ingestion
+│   ├── data/              # Sample course data files for RAG ingestion
 │   ├── server.js          # Express app (serverless-compatible via process.env.VERCEL)
 │   ├── package.json
 │   ├── .env.example
