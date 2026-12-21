@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
+import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -18,6 +19,48 @@ const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+
+// In-memory sliding-window rate limiter (zero dependencies; hashes IPs for privacy)
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+const RATE_LIMIT_MAX_REQUESTS = 20;     // max 20 requests per IP per minute
+const requestLog = new Map();
+
+function chatRateLimiter(req, res, next) {
+  const now = Date.now();
+  const rawIp =
+    req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+    req.socket?.remoteAddress ||
+    'unknown';
+  const ipHash = crypto.createHash('sha256').update(rawIp).digest('hex');
+
+  const timestamps = (requestLog.get(ipHash) || []).filter(
+    (time) => now - time < RATE_LIMIT_WINDOW_MS
+  );
+
+  if (timestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
+    const retryAfterSec = Math.ceil(
+      (timestamps[0] + RATE_LIMIT_WINDOW_MS - now) / 1000
+    );
+    res.setHeader('Retry-After', String(retryAfterSec));
+    return res.status(429).json({
+      error: 'Troppe richieste. Attendi qualche secondo e riprova.',
+    });
+  }
+
+  timestamps.push(now);
+  requestLog.set(ipHash, timestamps);
+
+  // Light opportunistic cleanup so the Map stays bounded
+  if (requestLog.size > 500) {
+    for (const [key, times] of requestLog.entries()) {
+      const fresh = times.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
+      if (fresh.length === 0) requestLog.delete(key);
+      else requestLog.set(key, fresh);
+    }
+  }
+
+  next();
+}
 
 const STEP_TAG_RE = /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i;
 const STEP_TAG_SOURCE = /\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/.source;
@@ -195,7 +238,7 @@ app.delete('/api/chat/:sessionId', async (req, res) => {
  * POST /api/chat
  * Main orientation endpoint: loads memory, runs RAG search, generates LLM reply, persists turn.
  */
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', chatRateLimiter, async (req, res) => {
   try {
     const { sessionId, message, language } = req.body || {};
     if (
@@ -319,6 +362,12 @@ app.post('/api/chat', async (req, res) => {
 });
 
 app.use((error, _req, res, _next) => {
+  if (error?.type === 'entity.too.large' || error?.status === 413) {
+    return res.status(413).json({ error: 'Payload troppo grande.' });
+  }
+  if (error?.type === 'entity.parse.failed' || error?.status === 400) {
+    return res.status(400).json({ error: 'JSON non valido.' });
+  }
   console.error('Request error:', error);
   res.status(500).json({ error: 'Si è verificato un errore durante la richiesta.' });
 });
