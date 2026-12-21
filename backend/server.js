@@ -20,46 +20,64 @@ const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
-// In-memory sliding-window rate limiter (zero dependencies; hashes IPs for privacy)
+// Shared MongoDB Atlas rate limiter (works across parallel Vercel instances)
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const RATE_LIMIT_MAX_REQUESTS = 20;     // max 20 requests per IP per minute
-const requestLog = new Map();
 
-function chatRateLimiter(req, res, next) {
-  const now = Date.now();
-  const rawIp =
-    req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
-    req.socket?.remoteAddress ||
-    'unknown';
-  const ipHash = crypto.createHash('sha256').update(rawIp).digest('hex');
+let rateLimitIndexReady = null;
 
-  const timestamps = (requestLog.get(ipHash) || []).filter(
-    (time) => now - time < RATE_LIMIT_WINDOW_MS
-  );
+function ensureRateLimitIndex(db) {
+  if (!rateLimitIndexReady) {
+    rateLimitIndexReady = db
+      .collection('rate_limits')
+      .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+      .catch((err) => {
+        rateLimitIndexReady = null;
+        console.error('Failed to ensure rate_limits TTL index:', err);
+      });
+  }
+  return rateLimitIndexReady;
+}
 
-  if (timestamps.length >= RATE_LIMIT_MAX_REQUESTS) {
-    const retryAfterSec = Math.ceil(
-      (timestamps[0] + RATE_LIMIT_WINDOW_MS - now) / 1000
+async function chatRateLimiter(req, res, next) {
+  try {
+    const rawIp =
+      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    const ipHash = crypto.createHash('sha256').update(rawIp).digest('hex');
+    const windowBucket = Math.floor(Date.now() / RATE_LIMIT_WINDOW_MS);
+    const key = `${ipHash}:${windowBucket}`;
+
+    const db = await getDb();
+    await ensureRateLimitIndex(db);
+
+    const result = await db.collection('rate_limits').findOneAndUpdate(
+      { _id: key },
+      {
+        $inc: { count: 1 },
+        $setOnInsert: {
+          expiresAt: new Date(Date.now() + RATE_LIMIT_WINDOW_MS * 2),
+        },
+      },
+      { upsert: true, returnDocument: 'after' }
     );
-    res.setHeader('Retry-After', String(retryAfterSec));
-    return res.status(429).json({
-      error: 'Troppe richieste. Attendi qualche secondo e riprova.',
+
+    const count = result?.count ?? 0;
+    if (count > RATE_LIMIT_MAX_REQUESTS) {
+      res.setHeader('Retry-After', '60');
+      return res.status(429).json({
+        error: 'Troppe richieste. Attendi qualche secondo e riprova.',
+      });
+    }
+
+    next();
+  } catch (error) {
+    console.error('Rate limit error:', error);
+    return res.status(503).json({
+      error: 'Servizio temporaneamente non disponibile.',
     });
   }
-
-  timestamps.push(now);
-  requestLog.set(ipHash, timestamps);
-
-  // Light opportunistic cleanup so the Map stays bounded
-  if (requestLog.size > 500) {
-    for (const [key, times] of requestLog.entries()) {
-      const fresh = times.filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
-      if (fresh.length === 0) requestLog.delete(key);
-      else requestLog.set(key, fresh);
-    }
-  }
-
-  next();
 }
 
 const STEP_TAG_RE = /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i;
