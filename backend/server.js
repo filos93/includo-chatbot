@@ -157,48 +157,57 @@ const sessionDeleteRateLimiter = createRateLimiter({
 });
 
 const STEP_TAG_RE = /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i;
+const LANG_TAG_RE = /\[{1,2}\s*LANG\s*:\s*(it|en)\s*\]{1,2}/i;
 const STEP_TAG_SOURCE = /\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/.source;
+const LANG_TAG_SOURCE = /\[{1,2}\s*LANG\s*:\s*(?:it|en)\s*\]{1,2}/.source;
 
-const FENCED_STEP_TAG_RE = new RegExp(
-  '```[a-zA-Z0-9_-]*\\s*' + STEP_TAG_SOURCE + '\\s*```',
+const CONTROL_TAG_SOURCE = `(?:${STEP_TAG_SOURCE}|${LANG_TAG_SOURCE})`;
+const CONTROL_TAG_GROUP_SOURCE = `${CONTROL_TAG_SOURCE}(?:[ \\t]*${CONTROL_TAG_SOURCE})*`;
+
+const FENCED_CONTROL_TAG_RE = new RegExp(
+  '```[a-zA-Z0-9_-]*\\s*' +
+    CONTROL_TAG_SOURCE +
+    '(?:[ \\t\\r\\n]*' +
+    CONTROL_TAG_SOURCE +
+    ')*\\s*```',
   'gi'
 );
 const BOLD_BACKTICK_TAG_RE = new RegExp(
   '(^|[\\s])(\\*\\*|\\*|__|_)(`{1,2})[ \\t]*' +
-    STEP_TAG_SOURCE +
+    CONTROL_TAG_GROUP_SOURCE +
     '[ \\t]*\\3\\2(?=$|[\\s.,;:!?])',
   'gi'
 );
 const BACKTICK_BOLD_TAG_RE = new RegExp(
   '(^|[\\s])(`{1,2})(\\*\\*|\\*|__|_)[ \\t]*' +
-    STEP_TAG_SOURCE +
+    CONTROL_TAG_GROUP_SOURCE +
     '[ \\t]*\\3\\2(?=$|[\\s.,;:!?])',
   'gi'
 );
-const WRAPPED_STEP_TAG_RE = new RegExp(
+const WRAPPED_CONTROL_TAG_RE = new RegExp(
   '(^|[\\s])(\\*\\*|\\*|__|_|`{1,2})[ \\t]*' +
-    STEP_TAG_SOURCE +
+    CONTROL_TAG_GROUP_SOURCE +
     '[ \\t]*\\2(?=$|[\\s.,;:!?])',
   'gi'
 );
-const BARE_STEP_TAG_RE = new RegExp(STEP_TAG_SOURCE, 'gi');
+const BARE_CONTROL_TAG_RE = new RegExp(CONTROL_TAG_SOURCE, 'gi');
 
 /**
- * Strips hidden [STEP:...] tags (including Markdown/backtick wrappers)
+ * Strips hidden [STEP:...] and [LANG:...] tags (including Markdown/backtick wrappers)
  * and any orphaned empty backtick artifacts left behind by the LLM.
  *
  * @param {string} rawText
  * @returns {string}
  */
-function stripStepTag(rawText) {
+function stripControlTags(rawText) {
   if (typeof rawText !== 'string') return '';
 
   return rawText
-    .replace(FENCED_STEP_TAG_RE, '')
+    .replace(FENCED_CONTROL_TAG_RE, '')
     .replace(BOLD_BACKTICK_TAG_RE, '$1')
     .replace(BACKTICK_BOLD_TAG_RE, '$1')
-    .replace(WRAPPED_STEP_TAG_RE, '$1')
-    .replace(BARE_STEP_TAG_RE, '')
+    .replace(WRAPPED_CONTROL_TAG_RE, '$1')
+    .replace(BARE_CONTROL_TAG_RE, '')
     .replace(/^[ \t]*`{1,2}(?:[ \t]+`{1,2})*[ \t]*$/gm, '')
     .replace(/^[ \t]*`[ \t]*`(?=\s|$)/gm, '')
     .replace(/(?:^|[ \t])`[ \t]*`[ \t]*$/gm, '')
@@ -286,7 +295,7 @@ app.post('/api/courses/ingest', async (req, res) => {
 
 /**
  * GET /api/chat/:sessionId
- * Retrieves persisted conversational history for a user session.
+ * Retrieves persisted conversational history and active language for a user session.
  */
 app.get('/api/chat/:sessionId', sessionReadRateLimiter, async (req, res) => {
   try {
@@ -302,6 +311,10 @@ app.get('/api/chat/:sessionId', sessionReadRateLimiter, async (req, res) => {
     res.json({
       sessionId,
       messages: session ? session.messages : [],
+      language:
+        session?.language === 'it' || session?.language === 'en'
+          ? session.language
+          : null,
     });
   } catch (error) {
     console.error('Fetch history error:', error);
@@ -332,7 +345,7 @@ app.delete('/api/chat/:sessionId', sessionDeleteRateLimiter, async (req, res) =>
  * POST /api/chat
  * Main orientation endpoint: loads memory, skips RAG on Steps 1–4,
  * embeds structured profile once on Step 5 / DONE (cached in MongoDB),
- * generates LLM reply, and persists turn + profile.
+ * generates LLM reply, syncs detected language, and persists turn + profile.
  */
 app.post('/api/chat', chatRateLimiter, async (req, res) => {
   try {
@@ -368,6 +381,11 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
         ? existingSession.profile
         : {};
     const existingRagCache = existingSession?.ragCache || null;
+    const sessionLanguage =
+      existingSession?.language === 'it' || existingSession?.language === 'en'
+        ? existingSession.language
+        : null;
+    const effectiveLanguage = normalizedLanguage ?? sessionLanguage;
 
     // Determine current active step from the last assistant turn (defaults to 1)
     let currentStep = 1;
@@ -431,10 +449,10 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       }
     }
 
-    // 3. Construct system prompt anchored to currentStep & call Gemini
+    // 3. Construct system prompt anchored to currentStep & effectiveLanguage, then call Gemini
     const systemPrompt = buildSystemPrompt(
       relevantCourses,
-      normalizedLanguage,
+      effectiveLanguage,
       currentStep
     );
     const rawAssistantReply = await generateChatReply(systemPrompt, updatedHistory);
@@ -457,7 +475,14 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       parsedStep = 'DONE';
     }
 
-    const assistantReply = stripStepTag(rawAssistantReply);
+    const langMatch = rawAssistantReply.match(LANG_TAG_RE);
+    const rawParsedLang = langMatch ? langMatch[1].toLowerCase() : null;
+    const parsedLanguage =
+      rawParsedLang === 'it' || rawParsedLang === 'en'
+        ? rawParsedLang
+        : effectiveLanguage;
+
+    const assistantReply = stripControlTags(rawAssistantReply);
 
     // Save the accepted answer to the structured profile only when a step advances
     const nextProfile = { ...existingProfile };
@@ -469,7 +494,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       nextProfile[STEP_PROFILE_FIELDS[currentStep]] = normalizedMessage.slice(0, 300);
     }
 
-    // 4. Persist updated conversation, profile, and RAG cache in MongoDB
+    // 4. Persist updated conversation, profile, language, and RAG cache in MongoDB
     const finalHistory = [
       ...updatedHistory,
       {
@@ -489,6 +514,9 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
     if (nextRagCache) {
       updateFields.ragCache = nextRagCache;
     }
+    if (parsedLanguage) {
+      updateFields.language = parsedLanguage;
+    }
 
     await sessionsCol.updateOne(
       { sessionId: normalizedSessionId },
@@ -503,6 +531,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       sessionId: normalizedSessionId,
       reply: assistantReply,
       step: parsedStep,
+      language: parsedLanguage,
       retrievedCoursesCount: relevantCourses.length,
     });
   } catch (error) {
