@@ -22,7 +22,9 @@ const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
 
 // Shared MongoDB Atlas rate limiter (works across parallel Vercel instances)
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const RATE_LIMIT_MAX_REQUESTS = 20;     // max 20 requests per IP per minute
+const CHAT_RATE_LIMIT_MAX = 20;         // POST /api/chat
+const SESSION_READ_RATE_LIMIT_MAX = 60; // GET /api/chat/:sessionId
+const SESSION_DELETE_RATE_LIMIT_MAX = 15; // DELETE /api/chat/:sessionId
 
 let rateLimitIndexReady = null;
 
@@ -39,46 +41,107 @@ function ensureRateLimitIndex(db) {
   return rateLimitIndexReady;
 }
 
-async function chatRateLimiter(req, res, next) {
-  try {
-    const rawIp =
-      req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
-      req.socket?.remoteAddress ||
-      'unknown';
-    const ipHash = crypto.createHash('sha256').update(rawIp).digest('hex');
-    const windowBucket = Math.floor(Date.now() / RATE_LIMIT_WINDOW_MS);
-    const key = `${ipHash}:${windowBucket}`;
+/**
+ * Compares two strings in constant time using SHA-256 digests so
+ * mismatched lengths neither throw a RangeError nor leak secret length.
+ *
+ * @param {unknown} provided
+ * @param {string | undefined} expected
+ * @returns {boolean}
+ */
+function safeCompareSecret(provided, expected) {
+  if (
+    typeof provided !== 'string' ||
+    typeof expected !== 'string' ||
+    provided.length === 0 ||
+    expected.length === 0
+  ) {
+    return false;
+  }
 
-    const db = await getDb();
-    await ensureRateLimitIndex(db);
+  const providedDigest = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  const expectedDigest = crypto.createHash('sha256').update(expected, 'utf8').digest();
 
-    const result = await db.collection('rate_limits').findOneAndUpdate(
-      { _id: key },
-      {
-        $inc: { count: 1 },
-        $setOnInsert: {
-          expiresAt: new Date(Date.now() + RATE_LIMIT_WINDOW_MS * 2),
+  return crypto.timingSafeEqual(providedDigest, expectedDigest);
+}
+
+/**
+ * Builds a MongoDB-backed fixed-window rate limiter scoped per route group.
+ * Preserves fail-closed (503) behavior if the rate_limits store is unreachable.
+ *
+ * @param {object} options
+ * @param {string} options.scope - Bucket prefix so routes do not share quotas.
+ * @param {number} options.maxRequests - Maximum requests per hashed IP per window.
+ * @param {number} [options.windowMs=60000] - Window length in milliseconds.
+ * @returns {import('express').RequestHandler}
+ */
+function createRateLimiter({ scope, maxRequests, windowMs = RATE_LIMIT_WINDOW_MS }) {
+  return async (req, res, next) => {
+    try {
+      const forwardedFor = req.headers['x-forwarded-for'];
+      const rawIp =
+        (Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor)
+          ?.split(',')[0]
+          ?.trim() ||
+        req.socket?.remoteAddress ||
+        'unknown';
+
+      const ipHash = crypto.createHash('sha256').update(rawIp).digest('hex');
+      const now = Date.now();
+      const windowBucket = Math.floor(now / windowMs);
+      const key = `${scope}:${ipHash}:${windowBucket}`;
+      const expiresAt = new Date((windowBucket + 2) * windowMs);
+
+      const db = await getDb();
+      await ensureRateLimitIndex(db);
+
+      const result = await db.collection('rate_limits').findOneAndUpdate(
+        { _id: key },
+        {
+          $inc: { count: 1 },
+          $setOnInsert: { expiresAt },
         },
-      },
-      { upsert: true, returnDocument: 'after' }
-    );
+        { upsert: true, returnDocument: 'after' }
+      );
 
-    const count = result?.count ?? 0;
-    if (count > RATE_LIMIT_MAX_REQUESTS) {
-      res.setHeader('Retry-After', '60');
-      return res.status(429).json({
-        error: 'Troppe richieste. Attendi qualche secondo e riprova.',
+      // Handles MongoDB driver v6+ (doc directly) and v5 ({ value }).
+      const count = result?.count ?? result?.value?.count ?? 0;
+      res.setHeader('X-RateLimit-Limit', String(maxRequests));
+      res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxRequests - count)));
+
+      if (count > maxRequests) {
+        const retryAfterSec = Math.max(
+          1,
+          Math.ceil(((windowBucket + 1) * windowMs - now) / 1000)
+        );
+        res.setHeader('Retry-After', String(retryAfterSec));
+        return res.status(429).json({
+          error: 'Troppe richieste. Attendi qualche secondo e riprova.',
+        });
+      }
+
+      next();
+    } catch (error) {
+      console.error(`Rate limit error (${scope}):`, error);
+      return res.status(503).json({
+        error: 'Servizio temporaneamente non disponibile.',
       });
     }
-
-    next();
-  } catch (error) {
-    console.error('Rate limit error:', error);
-    return res.status(503).json({
-      error: 'Servizio temporaneamente non disponibile.',
-    });
-  }
+  };
 }
+
+const chatRateLimiter = createRateLimiter({
+  scope: 'chat',
+  maxRequests: CHAT_RATE_LIMIT_MAX,
+});
+const sessionReadRateLimiter = createRateLimiter({
+  scope: 'session_read',
+  maxRequests: SESSION_READ_RATE_LIMIT_MAX,
+});
+const sessionDeleteRateLimiter = createRateLimiter({
+  scope: 'session_delete',
+  maxRequests: SESSION_DELETE_RATE_LIMIT_MAX,
+});
 
 const STEP_TAG_RE = /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i;
 const STEP_TAG_SOURCE = /\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/.source;
@@ -155,7 +218,7 @@ app.get('/api/cron/keepalive', async (req, res) => {
   if (!cronSecret) {
     return res.status(503).json({ error: 'CRON_SECRET non configurato.' });
   }
-  if (req.get('authorization') !== `Bearer ${cronSecret}`) {
+  if (!safeCompareSecret(req.get('authorization'), `Bearer ${cronSecret}`)) {
     return res.status(401).json({ error: 'Non autorizzato.' });
   }
 
@@ -185,7 +248,7 @@ app.post('/api/courses/ingest', async (req, res) => {
     }
     if (
       process.env.INGEST_API_KEY &&
-      req.get('x-ingest-key') !== process.env.INGEST_API_KEY
+      !safeCompareSecret(req.get('x-ingest-key'), process.env.INGEST_API_KEY)
     ) {
       return res.status(401).json({ error: 'Non autorizzato.' });
     }
@@ -212,7 +275,7 @@ app.post('/api/courses/ingest', async (req, res) => {
  * GET /api/chat/:sessionId
  * Retrieves persisted conversational history for a user session.
  */
-app.get('/api/chat/:sessionId', async (req, res) => {
+app.get('/api/chat/:sessionId', sessionReadRateLimiter, async (req, res) => {
   try {
     const { sessionId } = req.params;
     if (!sessionId || sessionId.length > 100) {
@@ -237,7 +300,7 @@ app.get('/api/chat/:sessionId', async (req, res) => {
  * DELETE /api/chat/:sessionId
  * Clears a session to restart the orientation flow.
  */
-app.delete('/api/chat/:sessionId', async (req, res) => {
+app.delete('/api/chat/:sessionId', sessionDeleteRateLimiter, async (req, res) => {
   try {
     const { sessionId } = req.params;
     if (!sessionId || sessionId.length > 100) {
