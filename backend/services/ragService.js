@@ -1,8 +1,21 @@
 import { getDb } from './db.js';
 import { generateEmbedding } from './geminiService.js';
 
+const COURSES_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes per warm instance
+let coursesCache = { data: null, expiresAt: 0 };
+
+const PROFILE_QUERY_FIELDS = [
+  ['interest', 'Interesse'],
+  ['time', 'Tempo settimanale'],
+  ['format', 'Modalità'],
+  ['goal', 'Obiettivo'],
+];
+
 /**
  * Formats a course JSON object into the exact embedding text string required.
+ *
+ * @param {object} course
+ * @returns {string}
  */
 export function buildCourseEmbeddingText(course) {
   const skillsList = Array.isArray(course.skills) ? course.skills.join(', ') : '';
@@ -19,7 +32,90 @@ export function buildCourseEmbeddingText(course) {
 }
 
 /**
+ * Builds a compact semantic query from the structured learner profile
+ * instead of embedding the entire conversation history.
+ * Omits `level` because course vectors do not encode starting level.
+ *
+ * @param {Record<string, unknown> | null | undefined} profile
+ * @returns {string}
+ */
+export function buildProfileQuery(profile) {
+  if (!profile || typeof profile !== 'object') return '';
+
+  return PROFILE_QUERY_FIELDS.map(([key, label]) => {
+    const raw = profile[key];
+    if (typeof raw !== 'string') return '';
+    const cleaned = raw.trim().slice(0, 300);
+    return cleaned ? `${label}: ${cleaned}` : '';
+  })
+    .filter(Boolean)
+    .join(' | ');
+}
+
+/**
+ * Clears the in-memory catalog cache after ingestion updates.
+ */
+export function invalidateCoursesCache() {
+  coursesCache = { data: null, expiresAt: 0 };
+}
+
+async function loadAllCourses() {
+  if (coursesCache.data && Date.now() < coursesCache.expiresAt) {
+    return coursesCache.data;
+  }
+
+  const db = await getDb();
+  const docs = await db.collection('courses').find({}).toArray();
+  coursesCache = {
+    data: docs,
+    expiresAt: Date.now() + COURSES_CACHE_TTL_MS,
+  };
+  return docs;
+}
+
+/**
+ * Fetches course metadata for cached IDs without recomputing embeddings
+ * or downloading vectors on a cold instance. Preserves input order.
+ *
+ * @param {string[]} courseIds
+ * @returns {Promise<Array<{ id: string, metadata: object }>>}
+ */
+export async function getCoursesByIds(courseIds) {
+  if (!Array.isArray(courseIds) || courseIds.length === 0) return [];
+
+  const uniqueIds = [
+    ...new Set(
+      courseIds
+        .filter((id) => typeof id === 'string')
+        .map((id) => id.trim())
+        .filter(Boolean)
+    ),
+  ];
+  if (uniqueIds.length === 0) return [];
+
+  let docs;
+  if (coursesCache.data && Date.now() < coursesCache.expiresAt) {
+    const idSet = new Set(uniqueIds);
+    docs = coursesCache.data.filter((course) => idSet.has(course.id));
+  } else {
+    const db = await getDb();
+    docs = await db
+      .collection('courses')
+      .find({ id: { $in: uniqueIds } }, { projection: { vector: 0 } })
+      .toArray();
+  }
+
+  const byId = new Map(
+    docs.map((course) => [course.id, { id: course.id, metadata: course.metadata }])
+  );
+  return uniqueIds.map((id) => byId.get(id)).filter(Boolean);
+}
+
+/**
  * Ingests an array of courses, computes embeddings, and upserts into MongoDB.
+ *
+ * @param {object[]} courses
+ * @returns {Promise<Array<{ id: string, title: string, vectorLength: number }>>}
  */
 export async function ingestCourses(courses) {
   if (!Array.isArray(courses)) {
@@ -29,43 +125,53 @@ export async function ingestCourses(courses) {
   const collection = db.collection('courses');
   const results = [];
 
-  for (const [index, course] of courses.entries()) {
-    if (!course || typeof course.id !== 'string' || !course.id.trim()) {
-      throw new TypeError(`Il corso all'indice ${index} deve avere un id.`);
+  try {
+    for (const [index, course] of courses.entries()) {
+      if (!course || typeof course.id !== 'string' || !course.id.trim()) {
+        throw new TypeError(`Il corso all'indice ${index} deve avere un id.`);
+      }
+      if (typeof course.title !== 'string' || !course.title.trim()) {
+        throw new TypeError(`Il corso ${course.id} deve avere un titolo.`);
+      }
+      const textToEmbed = buildCourseEmbeddingText(course);
+      const vector = await generateEmbedding(textToEmbed);
+      const courseId = course.id.trim();
+
+      const document = {
+        id: courseId,
+        vector,
+        metadata: {
+          title: course.title.trim(),
+          description: typeof course.description === 'string' ? course.description : '',
+          duration: typeof course.duration === 'string' ? course.duration : 'Non specificata',
+          remote: Boolean(course.remote),
+          skills: Array.isArray(course.skills) ? course.skills : [],
+        },
+      };
+
+      await collection.updateOne(
+        { id: courseId },
+        { $set: document },
+        { upsert: true }
+      );
+
+      results.push({ id: course.id, title: course.title, vectorLength: vector.length });
     }
-    if (typeof course.title !== 'string' || !course.title.trim()) {
-      throw new TypeError(`Il corso ${course.id} deve avere un titolo.`);
-    }
-    const textToEmbed = buildCourseEmbeddingText(course);
-    const vector = await generateEmbedding(textToEmbed);
-    const courseId = course.id.trim();
-
-    const document = {
-      id: courseId,
-      vector,
-      metadata: {
-        title: course.title.trim(),
-        description: typeof course.description === 'string' ? course.description : '',
-        duration: typeof course.duration === 'string' ? course.duration : 'Non specificata',
-        remote: Boolean(course.remote),
-        skills: Array.isArray(course.skills) ? course.skills : [],
-      },
-    };
-
-    await collection.updateOne(
-      { id: courseId },
-      { $set: document },
-      { upsert: true }
-    );
-
-    results.push({ id: course.id, title: course.title, vectorLength: vector.length });
+  } finally {
+    // Always invalidate, even if a loop fails midway, to avoid stale reads
+    invalidateCoursesCache();
   }
 
   return results;
 }
 
 function cosineSimilarity(vecA, vecB) {
-  if (!Array.isArray(vecA) || !Array.isArray(vecB) || vecA.length === 0 || vecA.length !== vecB.length) {
+  if (
+    !Array.isArray(vecA) ||
+    !Array.isArray(vecB) ||
+    vecA.length === 0 ||
+    vecA.length !== vecB.length
+  ) {
     return 0;
   }
   let dotProduct = 0;
@@ -81,15 +187,20 @@ function cosineSimilarity(vecA, vecB) {
 }
 
 /**
- * Retrieves the top K most relevant courses for the user's profile/query.
+ * Retrieves the top K most relevant courses for the given query text.
+ *
+ * @param {string} queryText
+ * @param {number} [topK=4]
+ * @returns {Promise<Array<{ id: string, metadata: object, score: number }>>}
  */
 export async function retrieveRelevantCourses(queryText, topK = 4) {
-  const db = await getDb();
-  const allCourses = await db.collection('courses').find({}).toArray();
+  if (typeof queryText !== 'string' || !queryText.trim()) return [];
 
+  const allCourses = await loadAllCourses();
   if (allCourses.length === 0) return [];
 
   const queryVector = await generateEmbedding(queryText);
+  const limit = Math.max(1, Number(topK) || 4);
 
   const scored = allCourses.map((course) => ({
     id: course.id,
@@ -98,5 +209,5 @@ export async function retrieveRelevantCourses(queryText, topK = 4) {
   }));
 
   scored.sort((a, b) => b.score - a.score);
-  return scored.filter((course) => course.score > 0).slice(0, topK);
+  return scored.filter((course) => course.score > 0).slice(0, limit);
 }

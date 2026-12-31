@@ -6,7 +6,12 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { closeDb, getDb } from './services/db.js';
-import { ingestCourses, retrieveRelevantCourses } from './services/ragService.js';
+import {
+  buildProfileQuery,
+  getCoursesByIds,
+  ingestCourses,
+  retrieveRelevantCourses,
+} from './services/ragService.js';
 import { generateChatReply } from './services/geminiService.js';
 import { buildSystemPrompt } from './prompts/systemPrompt.js';
 
@@ -14,6 +19,14 @@ const app = express();
 const PORT = Number(process.env.PORT || 5001);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const maxMessageLength = 4000;
+
+const STEP_PROFILE_FIELDS = {
+  1: 'interest',
+  2: 'time',
+  3: 'format',
+  4: 'goal',
+  5: 'level',
+};
 
 const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
   .split(',')
@@ -317,7 +330,9 @@ app.delete('/api/chat/:sessionId', sessionDeleteRateLimiter, async (req, res) =>
 
 /**
  * POST /api/chat
- * Main orientation endpoint: loads memory, runs RAG search, generates LLM reply, persists turn.
+ * Main orientation endpoint: loads memory, skips RAG on Steps 1–4,
+ * embeds structured profile once on Step 5 / DONE (cached in MongoDB),
+ * generates LLM reply, and persists turn + profile.
  */
 app.post('/api/chat', chatRateLimiter, async (req, res) => {
   try {
@@ -348,6 +363,12 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       ? existingSession.messages.slice(-39)
       : [];
 
+    const existingProfile =
+      existingSession?.profile && typeof existingSession.profile === 'object'
+        ? existingSession.profile
+        : {};
+    const existingRagCache = existingSession?.ragCache || null;
+
     // Determine current active step from the last assistant turn (defaults to 1)
     let currentStep = 1;
     for (let i = history.length - 1; i >= 0; i--) {
@@ -368,17 +389,49 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       { role: 'user', content: normalizedMessage, timestamp: new Date() },
     ];
 
-    // 2. Build semantic query from all user messages in the conversation so far
-    const aggregatedUserContext = updatedHistory
-      .filter((m) => m.role === 'user')
-      .slice(-20)
-      .map((m) => m.content.slice(0, 1000))
-      .join(' | ');
+    // 2. Skip RAG on Steps 1–4 (systemPrompt only uses static catalogTracksList there).
+    //    On Step 5 / DONE, embed the compact structured profile only on cache miss.
+    let relevantCourses = [];
+    let nextRagCache = existingRagCache;
 
-    // 3. Retrieve relevant courses via RAG (8 results to support primary + complementary matches)
-    const relevantCourses = await retrieveRelevantCourses(aggregatedUserContext, 8);
+    if (currentStep === 5 || currentStep === 'DONE') {
+      const structuredQuery = buildProfileQuery(existingProfile);
+      const queryText =
+        structuredQuery ||
+        updatedHistory
+          .filter((m) => m.role === 'user')
+          .slice(-5)
+          .map((m) => m.content.slice(0, 300))
+          .join(' | ');
 
-    // 4. Construct system prompt anchored to currentStep & call Gemini
+      const queryHash = crypto
+        .createHash('sha256')
+        .update(queryText, 'utf8')
+        .digest('hex');
+
+      if (
+        existingRagCache?.queryHash === queryHash &&
+        Array.isArray(existingRagCache.courseIds) &&
+        existingRagCache.courseIds.length > 0
+      ) {
+        relevantCourses = await getCoursesByIds(existingRagCache.courseIds);
+      }
+
+      // Cache miss or stale course IDs (e.g., catalog re-ingested) -> embed once
+      if (relevantCourses.length === 0) {
+        relevantCourses = await retrieveRelevantCourses(queryText, 8);
+        if (relevantCourses.length > 0) {
+          nextRagCache = {
+            queryHash,
+            courseIds: relevantCourses.map((course) => course.id),
+            step: currentStep,
+            updatedAt: new Date(),
+          };
+        }
+      }
+    }
+
+    // 3. Construct system prompt anchored to currentStep & call Gemini
     const systemPrompt = buildSystemPrompt(
       relevantCourses,
       normalizedLanguage,
@@ -406,7 +459,17 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
 
     const assistantReply = stripStepTag(rawAssistantReply);
 
-    // 5. Persist updated conversation in MongoDB
+    // Save the accepted answer to the structured profile only when a step advances
+    const nextProfile = { ...existingProfile };
+    if (
+      typeof currentStep === 'number' &&
+      parsedStep !== currentStep &&
+      STEP_PROFILE_FIELDS[currentStep]
+    ) {
+      nextProfile[STEP_PROFILE_FIELDS[currentStep]] = normalizedMessage.slice(0, 300);
+    }
+
+    // 4. Persist updated conversation, profile, and RAG cache in MongoDB
     const finalHistory = [
       ...updatedHistory,
       {
@@ -417,14 +480,20 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       },
     ];
 
+    const updateFields = {
+      sessionId: normalizedSessionId,
+      messages: finalHistory.slice(-40),
+      profile: nextProfile,
+      updatedAt: new Date(),
+    };
+    if (nextRagCache) {
+      updateFields.ragCache = nextRagCache;
+    }
+
     await sessionsCol.updateOne(
       { sessionId: normalizedSessionId },
       {
-        $set: {
-          sessionId: normalizedSessionId,
-          messages: finalHistory.slice(-40),
-          updatedAt: new Date(),
-        },
+        $set: updateFields,
         $setOnInsert: { createdAt: new Date() },
       },
       { upsert: true }
