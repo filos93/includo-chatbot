@@ -145,7 +145,8 @@ export function useChat({
       const message = rawMessage.trim();
       if (!message || isLoading) return false;
 
-      setServerMessages((current) => [...current, { role: 'user', content: message }]);
+      const optimisticMessage = { role: 'user', content: message };
+      setServerMessages((current) => [...current, optimisticMessage]);
       setError('');
       setIsLoading(true);
 
@@ -170,6 +171,9 @@ export function useChat({
         }
         return true;
       } catch (sendError) {
+        setServerMessages((current) =>
+          current.filter((msg) => msg !== optimisticMessage)
+        );
         setError(sendError.message);
         return false;
       } finally {
