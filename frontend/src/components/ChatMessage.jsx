@@ -1,7 +1,7 @@
 import ReactMarkdown from 'react-markdown';
 import { parseAssistantContent } from '../utils/messageParser.js';
 import CourseCard from './CourseCard.jsx';
-import IncluDoAvatar from './IncluDoAvatar.jsx';
+import IncludoAvatar from './IncludoAvatar.jsx';
 
 /**
  * Renders assistant Markdown safely with custom brand styling.
@@ -56,7 +56,7 @@ export default function ChatMessage({ message, t, onOpenExport }) {
 
   return (
     <article className="flex items-end gap-2.5 justify-start">
-      <IncluDoAvatar size="sm" />
+      <IncludoAvatar size="sm" />
 
       <div className="flex-1 min-w-0 max-w-[90%] sm:max-w-[88%] space-y-3">
         {intro && (
