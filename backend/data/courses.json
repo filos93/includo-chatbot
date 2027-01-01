@@ -46,7 +46,7 @@
       "Gestione lievito madre",
       "Panificazione tradizionale",
       "Grani antichi",
-      "Igiene alimentare HACCP"
+      "Basi di igiene alimentare (HACCP)"
     ],
     "duration": "2 mesi",
     "remote": false
@@ -80,7 +80,7 @@
   {
     "id": "course-digital-marketing-botteghe",
     "title": "Digital Marketing e Storytelling per l'Artigianato",
-    "description": "Impara a raccontare e promuovere le botteghe storiche e i workshop turistici online attraverso social media, fotografia di prodotto, gestione prenotazioni ed e-commerce locale.",
+    "description": "Impara a raccontare e promuovere le botteghe storiche e i workshop turistici online attraverso social media, creazione di contenuti ed e-commerce locale.",
     "skills": [
       "Social Media Marketing",
       "Content Creation",
@@ -93,7 +93,7 @@
   {
     "id": "course-web-dev-turismo",
     "title": "Web Development per Botteghe e Turismo Sostenibile",
-    "description": "Impari a creare siti web moderni e vetrine digitali per artigiani, borghi e attività culturali usando HTML, CSS, JavaScript e React.",
+    "description": "Impara a creare siti web moderni e vetrine digitali per artigiani, borghi e attività culturali usando HTML, CSS, JavaScript e React.",
     "skills": ["HTML", "CSS", "JavaScript", "React"],
     "duration": "3 mesi",
     "remote": true
