@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write . --ignore-path ../.prettierignore",
-    "format:check": "prettier --check . --ignore-path ../.prettierignore"
+    "format:check": "prettier --check . --ignore-path ../.prettierignore",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
@@ -23,11 +24,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.3.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
     "supertest": "^7.3.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

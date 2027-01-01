@@ -25,7 +25,7 @@ export function getOrCreateSessionId() {
  */
 export function getSavedLanguage() {
   const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-  return SUPPORTED_LANGUAGES.includes(saved) ? saved : null;
+  return saved === 'it' || saved === 'en' ? saved : null;
 }
 
 /**
@@ -35,19 +35,28 @@ export function useSession() {
   const [sessionId, setSessionId] = useState(getOrCreateSessionId);
   const [selectedLanguage, setSelectedLanguage] = useState(getSavedLanguage);
 
-  const selectLanguage = useCallback((lang) => {
-    if (!SUPPORTED_LANGUAGES.includes(lang)) return;
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
-    setSelectedLanguage(lang);
-  }, []);
+  const selectLanguage = useCallback(
+    /** @param {import('../i18n/translations.js').LanguageCode} lang */
+    (lang) => {
+      if (!SUPPORTED_LANGUAGES.includes(lang)) return;
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+      setSelectedLanguage(lang);
+    },
+    []
+  );
 
-  const ensureLanguage = useCallback((lang) => {
-    if (!getSavedLanguage()) {
-      const resolved = SUPPORTED_LANGUAGES.includes(lang) ? lang : DEFAULT_LANGUAGE;
-      localStorage.setItem(LANGUAGE_STORAGE_KEY, resolved);
-      setSelectedLanguage(resolved);
-    }
-  }, []);
+  const ensureLanguage = useCallback(
+    /** @param {import('../i18n/translations.js').LanguageCode | null} lang */
+    (lang) => {
+      if (!getSavedLanguage()) {
+        const resolved =
+          lang && SUPPORTED_LANGUAGES.includes(lang) ? lang : DEFAULT_LANGUAGE;
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, resolved);
+        setSelectedLanguage(resolved);
+      }
+    },
+    []
+  );
 
   const resetSession = useCallback(() => {
     localStorage.removeItem(SESSION_STORAGE_KEY);

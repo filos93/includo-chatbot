@@ -69,7 +69,9 @@ export function parseAssistantContent(rawContent) {
             ? item.modality.trim()
             : 'In-person / Remote',
         skills: Array.isArray(item.skills)
-          ? item.skills.filter((s) => typeof s === 'string' && s.trim())
+          ? item.skills.filter(
+              (/** @type {unknown} */ s) => typeof s === 'string' && s.trim()
+            )
           : [],
         whyItFits: typeof item.whyItFits === 'string' ? item.whyItFits.trim() : '',
       }));

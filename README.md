@@ -136,6 +136,7 @@ Open the local URL shown in the terminal (typically `http://localhost:5173`).
 Run these checks locally inside `backend/` or `frontend/` before opening a Pull Request:
 
 ```bash
+npm run typecheck      # Run JSDoc static type checking
 npm run lint           # Run linter
 npm run format:check   # Verify code formatting
 npm test               # Run test suite
