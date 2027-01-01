@@ -29,7 +29,9 @@ export async function getDb() {
 
         await Promise.all([
           database.collection('courses').createIndex({ id: 1 }, { unique: true }),
-          database.collection('chat_sessions').createIndex({ sessionId: 1 }, { unique: true }),
+          database
+            .collection('chat_sessions')
+            .createIndex({ sessionId: 1 }, { unique: true }),
         ]);
 
         if (process.env.VERCEL) {

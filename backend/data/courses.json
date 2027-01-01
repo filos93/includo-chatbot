@@ -3,7 +3,12 @@
     "id": "course-restauro-legno",
     "title": "Restauro del Legno e Falegnameria Tradizionale",
     "description": "Impara le tecniche artigianali di lavorazione del legno massello, intarsio, incastri tradizionali e restauro conservativo di mobili antichi nelle botteghe storiche del borgo, con laboratorio pratico e workshop per visitatori.",
-    "skills": ["Falegnameria", "Restauro mobili", "Uso utensili manuali", "Finitura naturale del legno"],
+    "skills": [
+      "Falegnameria",
+      "Restauro mobili",
+      "Uso utensili manuali",
+      "Finitura naturale del legno"
+    ],
     "duration": "4 mesi",
     "remote": false
   },
@@ -11,7 +16,12 @@
     "id": "course-ceramica-artigianale",
     "title": "Ceramica Artigianale e Decorazione al Tornio",
     "description": "Percorso pratico in bottega per apprendere la modellazione dell'argilla, la lavorazione al tornio, la smaltatura e la cottura in forno, realizzando manufatti tradizionali per workshop turistici.",
-    "skills": ["Lavorazione al tornio", "Modellazione argilla", "Smaltatura", "Cottura ceramica"],
+    "skills": [
+      "Lavorazione al tornio",
+      "Modellazione argilla",
+      "Smaltatura",
+      "Cottura ceramica"
+    ],
     "duration": "3 mesi",
     "remote": false
   },
@@ -19,7 +29,12 @@
     "id": "course-sartoria-upcycling",
     "title": "Sartoria Artigianale e Upcycling Tessile",
     "description": "Dalle basi del taglio e cucito fino al recupero creativo di tessuti locali e abiti storici, unendo sartoria tradizionale e sostenibilità in laboratorio.",
-    "skills": ["Taglio e cucito", "Modellistica base", "Upcycling tessile", "Riparazioni sartoriali"],
+    "skills": [
+      "Taglio e cucito",
+      "Modellistica base",
+      "Upcycling tessile",
+      "Riparazioni sartoriali"
+    ],
     "duration": "3 mesi",
     "remote": false
   },
@@ -27,7 +42,12 @@
     "id": "course-panificazione-borgo",
     "title": "Panificazione Artigianale e Lievito Madre",
     "description": "Formazione pratica nei forni storici locali su impasti a lievitazione naturale, grani antichi, prodotti da forno regionali e gestione di degustazioni didattiche per turisti.",
-    "skills": ["Gestione lievito madre", "Panificazione tradizionale", "Grani antichi", "Igiene alimentare HACCP"],
+    "skills": [
+      "Gestione lievito madre",
+      "Panificazione tradizionale",
+      "Grani antichi",
+      "Igiene alimentare HACCP"
+    ],
     "duration": "2 mesi",
     "remote": false
   },
@@ -35,7 +55,12 @@
     "id": "course-pelletteria-artigianale",
     "title": "Pelletteria Artigianale e Lavorazione del Cuoio",
     "description": "Apprendi in bottega il taglio del cuoio a concia vegetale, la cucitura a mano con due aghi, la punzonatura e la creazione di accessori durevoli da proporre nei laboratori aperti ai visitatori.",
-    "skills": ["Taglio del cuoio", "Cucitura a mano", "Punzonatura e incisione", "Rifinitura bordi"],
+    "skills": [
+      "Taglio del cuoio",
+      "Cucitura a mano",
+      "Punzonatura e incisione",
+      "Rifinitura bordi"
+    ],
     "duration": "3 mesi",
     "remote": false
   },
@@ -43,7 +68,12 @@
     "id": "course-erboristeria-cosmesi",
     "title": "Erboristeria e Cosmesi Naturale del Territorio",
     "description": "Scopri il riconoscimento delle piante officinali locali, l'estrazione di oleoliti e la preparazione artigianale di saponi e unguenti naturali per workshop sensoriali nel borgo.",
-    "skills": ["Piante officinali", "Estrazione oleoliti", "Saponificazione naturale", "Confezionamento sostenibile"],
+    "skills": [
+      "Piante officinali",
+      "Estrazione oleoliti",
+      "Saponificazione naturale",
+      "Confezionamento sostenibile"
+    ],
     "duration": "2 mesi",
     "remote": false
   },
@@ -51,7 +81,12 @@
     "id": "course-digital-marketing-botteghe",
     "title": "Digital Marketing e Storytelling per l'Artigianato",
     "description": "Impara a raccontare e promuovere le botteghe storiche e i workshop turistici online attraverso social media, fotografia di prodotto, gestione prenotazioni ed e-commerce locale.",
-    "skills": ["Social Media Marketing", "Content Creation", "Storytelling", "E-commerce base"],
+    "skills": [
+      "Social Media Marketing",
+      "Content Creation",
+      "Storytelling",
+      "E-commerce base"
+    ],
     "duration": "2 mesi",
     "remote": true
   },
@@ -75,7 +110,12 @@
     "id": "course-fotografia-video-borghi",
     "title": "Fotografia di Prodotto e Video Storytelling per il Territorio",
     "description": "Impara a fotografare manufatti artigianali e a realizzare brevi video emozionali anche con lo smartphone per raccontare il dietro le quinte delle botteghe e attrarre turismo culturale.",
-    "skills": ["Fotografia di prodotto", "Illuminazione naturale", "Video editing mobile", "Storytelling visivo"],
+    "skills": [
+      "Fotografia di prodotto",
+      "Illuminazione naturale",
+      "Video editing mobile",
+      "Storytelling visivo"
+    ],
     "duration": "2 mesi",
     "remote": true
   },
@@ -83,7 +123,12 @@
     "id": "course-turismo-esperienziale",
     "title": "Gestione del Turismo Esperienziale e Accoglienza Sostenibile",
     "description": "Acquisisci competenze pratiche per organizzare visite guidate nelle botteghe, gestire calendari di prenotazione online e comunicare con viaggiatori italiani e internazionali.",
-    "skills": ["Progettazione esperienze", "Gestione prenotazioni", "Accoglienza turistica", "Turismo sostenibile"],
+    "skills": [
+      "Progettazione esperienze",
+      "Gestione prenotazioni",
+      "Accoglienza turistica",
+      "Turismo sostenibile"
+    ],
     "duration": "2 mesi",
     "remote": true
   },
@@ -91,7 +136,12 @@
     "id": "course-ai-produttivita-botteghe",
     "title": "Intelligenza Artificiale Pratica per Botteghe e Piccole Imprese",
     "description": "Usa gli strumenti di intelligenza artificiale in modo semplice e sicuro per tradurre schede dei workshop per i turisti, scrivere testi promozionali e organizzare il lavoro quotidiano.",
-    "skills": ["Prompting pratico", "Traduzione multilingua", "Creazione testi e cataloghi", "Organizzazione digitale"],
+    "skills": [
+      "Prompting pratico",
+      "Traduzione multilingua",
+      "Creazione testi e cataloghi",
+      "Organizzazione digitale"
+    ],
     "duration": "2 mesi",
     "remote": true
   }
