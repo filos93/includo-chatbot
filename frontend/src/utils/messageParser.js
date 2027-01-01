@@ -30,53 +30,52 @@ const FENCED_COURSES_RE = /```(?:includo-courses|json)\s*([\s\S]*?)```/i;
  * @returns {ParsedAssistantMessage}
  */
 export function parseAssistantContent(rawContent) {
-  if (typeof rawContent !== "string") {
-    return { intro: "", courses: [], outro: "", step: null };
+  if (typeof rawContent !== 'string') {
+    return { intro: '', courses: [], outro: '', step: null };
   }
 
   const stepMatch = rawContent.match(STEP_TAG_MATCH_RE);
   const parsedStep = stepMatch
-    ? stepMatch[1].toUpperCase() === "DONE"
-      ? "DONE"
+    ? stepMatch[1].toUpperCase() === 'DONE'
+      ? 'DONE'
       : Number(stepMatch[1])
     : null;
 
   const cleanContent = rawContent
-    .replace(LEADING_CONTROL_TAGS_RE, "")
-    .replace(ALL_CONTROL_TAGS_RE, "");
+    .replace(LEADING_CONTROL_TAGS_RE, '')
+    .replace(ALL_CONTROL_TAGS_RE, '');
   const match = cleanContent.match(FENCED_COURSES_RE);
 
   if (!match) {
-    return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
+    return { intro: cleanContent, courses: [], outro: '', step: parsedStep };
   }
 
   try {
     const parsed = JSON.parse(match[1].trim());
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
+      return { intro: cleanContent, courses: [], outro: '', step: parsedStep };
     }
 
     const courses = parsed
-      .filter((item) => item && typeof item.title === "string")
+      .filter((item) => item && typeof item.title === 'string')
       .map((item) => ({
         title: item.title.trim(),
         duration:
-          typeof item.duration === "string" && item.duration.trim()
+          typeof item.duration === 'string' && item.duration.trim()
             ? item.duration.trim()
-            : "Flexible",
+            : 'Flexible',
         modality:
-          typeof item.modality === "string" && item.modality.trim()
+          typeof item.modality === 'string' && item.modality.trim()
             ? item.modality.trim()
-            : "In-person / Remote",
+            : 'In-person / Remote',
         skills: Array.isArray(item.skills)
-          ? item.skills.filter((s) => typeof s === "string" && s.trim())
+          ? item.skills.filter((s) => typeof s === 'string' && s.trim())
           : [],
-        whyItFits:
-          typeof item.whyItFits === "string" ? item.whyItFits.trim() : "",
+        whyItFits: typeof item.whyItFits === 'string' ? item.whyItFits.trim() : '',
       }));
 
     if (courses.length === 0) {
-      return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
+      return { intro: cleanContent, courses: [], outro: '', step: parsedStep };
     }
 
     const matchStart = match.index ?? 0;
@@ -86,6 +85,6 @@ export function parseAssistantContent(rawContent) {
 
     return { intro, courses, outro, step: parsedStep };
   } catch {
-    return { intro: cleanContent, courses: [], outro: "", step: parsedStep };
+    return { intro: cleanContent, courses: [], outro: '', step: parsedStep };
   }
 }

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { translations } from "../i18n/translations.js";
-import { parseAssistantContent } from "../utils/messageParser.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translations } from '../i18n/translations.js';
+import { parseAssistantContent } from '../utils/messageParser.js';
 
-const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 /**
  * Safely parses a JSON HTTP response and throws a readable error on failure.
@@ -52,7 +52,7 @@ export function useChat({
 }) {
   const [serverMessages, setServerMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const genericErrorRef = useRef(translations[activeLang].genericError);
   const onHistoryLoadedRef = useRef(onHistoryLoaded);
@@ -82,7 +82,7 @@ export function useChat({
     async function loadHistory() {
       try {
         const response = await fetch(
-          `${API_URL}/api/chat/${encodeURIComponent(sessionId)}`,
+          `${API_URL}/api/chat/${encodeURIComponent(sessionId)}`
         );
         const data = await readResponse(response, genericErrorRef.current);
         if (active && data.messages?.length) {
@@ -107,14 +107,14 @@ export function useChat({
       return [];
     }
     return [
-      { role: "assistant", content: translations[activeLang].welcomeMessage },
+      { role: 'assistant', content: translations[activeLang].welcomeMessage },
       ...serverMessages,
     ];
   }, [selectedLanguage, activeLang, serverMessages]);
 
   const latestRecommendedCourses = useMemo(() => {
     for (let i = serverMessages.length - 1; i >= 0; i--) {
-      if (serverMessages[i].role === "assistant") {
+      if (serverMessages[i].role === 'assistant') {
         const { courses } = parseAssistantContent(serverMessages[i].content);
         if (courses.length > 0) return courses;
       }
@@ -127,12 +127,12 @@ export function useChat({
     let done = false;
 
     for (const msg of serverMessages) {
-      if (msg.role !== "assistant") continue;
+      if (msg.role !== 'assistant') continue;
       const step = msg.step ?? parseAssistantContent(msg.content).step;
-      if (step === "DONE") {
+      if (step === 'DONE') {
         highestStep = totalSteps;
         done = true;
-      } else if (typeof step === "number" && step >= 1 && step <= totalSteps) {
+      } else if (typeof step === 'number' && step >= 1 && step <= totalSteps) {
         highestStep = Math.max(highestStep, step);
       }
     }
@@ -145,17 +145,14 @@ export function useChat({
       const message = rawMessage.trim();
       if (!message || isLoading) return false;
 
-      setServerMessages((current) => [
-        ...current,
-        { role: "user", content: message },
-      ]);
-      setError("");
+      setServerMessages((current) => [...current, { role: 'user', content: message }]);
+      setError('');
       setIsLoading(true);
 
       try {
         const response = await fetch(`${API_URL}/api/chat`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             sessionId,
             message,
@@ -166,9 +163,9 @@ export function useChat({
         const data = await readResponse(response, genericErrorRef.current);
         setServerMessages((current) => [
           ...current,
-          { role: "assistant", content: data.reply, step: data.step },
+          { role: 'assistant', content: data.reply, step: data.step },
         ]);
-        if (data.language === "it" || data.language === "en") {
+        if (data.language === 'it' || data.language === 'en') {
           onLanguageDetectedRef.current?.(data.language);
         }
         return true;
@@ -179,16 +176,16 @@ export function useChat({
         setIsLoading(false);
       }
     },
-    [isLoading, selectedLanguage, sessionId],
+    [isLoading, selectedLanguage, sessionId]
   );
 
   const resetChat = useCallback(
     async (onResetSession) => {
-      setError("");
+      setError('');
       try {
         const response = await fetch(
           `${API_URL}/api/chat/${encodeURIComponent(sessionId)}`,
-          { method: "DELETE" },
+          { method: 'DELETE' }
         );
         await readResponse(response, genericErrorRef.current);
 
@@ -202,7 +199,7 @@ export function useChat({
         return false;
       }
     },
-    [sessionId],
+    [sessionId]
   );
 
   return {

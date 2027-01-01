@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
 /**
  * Reusable accessible modal dialog with Escape-key and backdrop dismissal.
@@ -14,18 +14,18 @@ export default function Modal({
   isOpen,
   onClose,
   titleId,
-  maxWidthClass = "max-w-md",
+  maxWidthClass = 'max-w-md',
   children,
 }) {
   useEffect(() => {
     if (!isOpen) return;
 
     function handleKeyDown(event) {
-      if (event.key === "Escape") onClose();
+      if (event.key === 'Escape') onClose();
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;

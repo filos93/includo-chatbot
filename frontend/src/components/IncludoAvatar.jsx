@@ -3,9 +3,9 @@
  *
  * @param {{ size?: 'sm' | 'md' }} props
  */
-export default function IncluDoAvatar({ size = "md" }) {
-  const dimensions = size === "sm" ? "w-7 h-7" : "w-9 h-9";
-  const iconSize = size === "sm" ? "w-4 h-4" : "w-5 h-5";
+export default function IncluDoAvatar({ size = 'md' }) {
+  const dimensions = size === 'sm' ? 'w-7 h-7' : 'w-9 h-9';
+  const iconSize = size === 'sm' ? 'w-4 h-4' : 'w-5 h-5';
 
   return (
     <div

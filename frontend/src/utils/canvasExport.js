@@ -6,7 +6,7 @@
  */
 export function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
+  const link = document.createElement('a');
   link.href = url;
   link.download = filename;
   document.body.appendChild(link);
@@ -24,9 +24,11 @@ export function triggerBlobDownload(blob, filename) {
  * @returns {string[]}
  */
 export function wrapCanvasText(ctx, text, maxWidth) {
-  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const words = String(text || '')
+    .split(/\s+/)
+    .filter(Boolean);
   const lines = [];
-  let current = "";
+  let current = '';
 
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
@@ -57,40 +59,32 @@ export function generateCoursesPngBlob(courses, t) {
     const cardPad = 24;
     const innerWidth = width - padX * 2 - cardPad * 2;
 
-    const measureCanvas = document.createElement("canvas");
-    const mCtx = measureCanvas.getContext("2d");
+    const measureCanvas = document.createElement('canvas');
+    const mCtx = measureCanvas.getContext('2d');
     if (!mCtx) {
       resolve(null);
       return;
     }
 
     const prepared = courses.map((course, idx) => {
-      mCtx.font = "bold 20px system-ui, -apple-system, sans-serif";
-      const titleLines = wrapCanvasText(
-        mCtx,
-        `${idx + 1}. ${course.title}`,
-        innerWidth,
-      );
+      mCtx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+      const titleLines = wrapCanvasText(mCtx, `${idx + 1}. ${course.title}`, innerWidth);
 
-      mCtx.font = "600 13px system-ui, -apple-system, sans-serif";
+      mCtx.font = '600 13px system-ui, -apple-system, sans-serif';
       const metaText = `${t.freeBadge}  ·  ${course.modality}  ·  ${course.duration}`;
       const metaLines = wrapCanvasText(mCtx, metaText, innerWidth);
 
-      mCtx.font = "14px system-ui, -apple-system, sans-serif";
+      mCtx.font = '14px system-ui, -apple-system, sans-serif';
       const skillsLines = course.skills.length
         ? wrapCanvasText(
             mCtx,
-            `${t.skillsHeading}: ${course.skills.join(", ")}`,
-            innerWidth,
+            `${t.skillsHeading}: ${course.skills.join(', ')}`,
+            innerWidth
           )
         : [];
 
       const reasonLines = course.whyItFits
-        ? wrapCanvasText(
-            mCtx,
-            `${t.whyItFitsLabel} ${course.whyItFits}`,
-            innerWidth,
-          )
+        ? wrapCanvasText(mCtx, `${t.whyItFitsLabel} ${course.whyItFits}`, innerWidth)
         : [];
 
       const height =
@@ -109,41 +103,41 @@ export function generateCoursesPngBlob(courses, t) {
     const footerHeight = 64;
     const cardsTotalHeight = prepared.reduce(
       (sum, item, idx) => sum + item.height + (idx > 0 ? 20 : 0),
-      0,
+      0
     );
     const totalHeight = headerHeight + 28 + cardsTotalHeight + footerHeight;
 
-    const canvas = document.createElement("canvas");
+    const canvas = document.createElement('canvas');
     canvas.width = width * scale;
     canvas.height = totalHeight * scale;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext('2d');
     if (!ctx) {
       resolve(null);
       return;
     }
     ctx.scale(scale, scale);
 
-    ctx.fillStyle = "#F5EFE6";
+    ctx.fillStyle = '#F5EFE6';
     ctx.fillRect(0, 0, width, totalHeight);
 
-    ctx.fillStyle = "#1B4332";
+    ctx.fillStyle = '#1B4332';
     ctx.fillRect(0, 0, width, headerHeight);
-    ctx.fillStyle = "#C85A32";
+    ctx.fillStyle = '#C85A32';
     ctx.fillRect(0, headerHeight, width, 5);
 
-    ctx.fillStyle = "#FFFDF9";
-    ctx.font = "bold 26px system-ui, -apple-system, sans-serif";
-    ctx.fillText("IncluDO", padX, 48);
+    ctx.fillStyle = '#FFFDF9';
+    ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText('IncluDO', padX, 48);
 
-    ctx.fillStyle = "#D5E5DC";
-    ctx.font = "15px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = '#D5E5DC';
+    ctx.font = '15px system-ui, -apple-system, sans-serif';
     ctx.fillText(t.headerSubtitle, padX, 78);
 
     let y = headerHeight + 30;
 
     prepared.forEach((item) => {
-      ctx.fillStyle = "#FFFDF9";
-      ctx.strokeStyle = "#DFD3C1";
+      ctx.fillStyle = '#FFFDF9';
+      ctx.strokeStyle = '#DFD3C1';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(padX, y, width - padX * 2, item.height, 16);
@@ -152,8 +146,8 @@ export function generateCoursesPngBlob(courses, t) {
 
       let cursorY = y + cardPad + 16;
 
-      ctx.fillStyle = "#1B4332";
-      ctx.font = "bold 20px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = '#1B4332';
+      ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
       for (const line of item.titleLines) {
         ctx.fillText(line, padX + cardPad, cursorY);
         cursorY += 26;
@@ -161,8 +155,8 @@ export function generateCoursesPngBlob(courses, t) {
 
       cursorY += 4;
 
-      ctx.fillStyle = "#C85A32";
-      ctx.font = "600 13px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = '#C85A32';
+      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
       for (const line of item.metaLines) {
         ctx.fillText(line, padX + cardPad, cursorY);
         cursorY += 20;
@@ -170,8 +164,8 @@ export function generateCoursesPngBlob(courses, t) {
 
       if (item.skillsLines.length) {
         cursorY += 6;
-        ctx.fillStyle = "#1B4332";
-        ctx.font = "600 14px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = '#1B4332';
+        ctx.font = '600 14px system-ui, -apple-system, sans-serif';
         for (const line of item.skillsLines) {
           ctx.fillText(line, padX + cardPad, cursorY);
           cursorY += 20;
@@ -180,8 +174,8 @@ export function generateCoursesPngBlob(courses, t) {
 
       if (item.reasonLines.length) {
         cursorY += 6;
-        ctx.fillStyle = "#44403C";
-        ctx.font = "14px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = '#44403C';
+        ctx.font = '14px system-ui, -apple-system, sans-serif';
         for (const line of item.reasonLines) {
           ctx.fillText(line, padX + cardPad, cursorY);
           cursorY += 20;
@@ -191,10 +185,10 @@ export function generateCoursesPngBlob(courses, t) {
       y += item.height + 20;
     });
 
-    ctx.fillStyle = "#57534E";
-    ctx.font = "13px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = '#57534E';
+    ctx.font = '13px system-ui, -apple-system, sans-serif';
     ctx.fillText(t.docFooterNote, padX, totalHeight - 24);
 
-    canvas.toBlob((blob) => resolve(blob), "image/png");
+    canvas.toBlob((blob) => resolve(blob), 'image/png');
   });
 }

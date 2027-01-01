@@ -1,8 +1,8 @@
-import { useCallback, useState } from "react";
-import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from "../i18n/translations.js";
+import { useCallback, useState } from 'react';
+import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from '../i18n/translations.js';
 
-export const SESSION_STORAGE_KEY = "includo_session_id";
-export const LANGUAGE_STORAGE_KEY = "includo_language";
+export const SESSION_STORAGE_KEY = 'includo_session_id';
+export const LANGUAGE_STORAGE_KEY = 'includo_language';
 
 /**
  * Returns the persisted anonymous session ID or creates a new UUID one.
@@ -43,9 +43,7 @@ export function useSession() {
 
   const ensureLanguage = useCallback((lang) => {
     if (!getSavedLanguage()) {
-      const resolved = SUPPORTED_LANGUAGES.includes(lang)
-        ? lang
-        : DEFAULT_LANGUAGE;
+      const resolved = SUPPORTED_LANGUAGES.includes(lang) ? lang : DEFAULT_LANGUAGE;
       localStorage.setItem(LANGUAGE_STORAGE_KEY, resolved);
       setSelectedLanguage(resolved);
     }

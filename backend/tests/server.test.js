@@ -168,7 +168,9 @@ describe('server API routes', () => {
 
   describe('POST /api/chat', () => {
     it('validates body fields', async () => {
-      const res = await request(app).post('/api/chat').send({ sessionId: '', message: '' });
+      const res = await request(app)
+        .post('/api/chat')
+        .send({ sessionId: '', message: '' });
       expect(res.status).toBe(400);
     });
 
@@ -297,7 +299,9 @@ describe('server API routes', () => {
       retrieveRelevantCoursesMock.mockResolvedValueOnce([
         { id: 'wood', metadata: { title: 'Falegnameria', skills: [] }, score: 0.9 },
       ]);
-      generateChatReplyMock.mockResolvedValueOnce('[[STEP:5]] [[LANG:it]] Dimmi il livello.');
+      generateChatReplyMock.mockResolvedValueOnce(
+        '[[STEP:5]] [[LANG:it]] Dimmi il livello.'
+      );
 
       const res = await request(app)
         .post('/api/chat')

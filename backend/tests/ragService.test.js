@@ -153,7 +153,9 @@ describe('ragService', () => {
 
       createCoursesDb();
       await expect(ingestCourses([{ title: 'No ID' }])).rejects.toThrow(TypeError);
-      await expect(ingestCourses([{ id: 'c1', title: '   ' }])).rejects.toThrow(TypeError);
+      await expect(ingestCourses([{ id: 'c1', title: '   ' }])).rejects.toThrow(
+        TypeError
+      );
     });
 
     it('upserts embedded documents and invalidates cache even on partial failure', async () => {

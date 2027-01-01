@@ -143,17 +143,14 @@ export async function ingestCourses(courses) {
         metadata: {
           title: course.title.trim(),
           description: typeof course.description === 'string' ? course.description : '',
-          duration: typeof course.duration === 'string' ? course.duration : 'Non specificata',
+          duration:
+            typeof course.duration === 'string' ? course.duration : 'Non specificata',
           remote: Boolean(course.remote),
           skills: Array.isArray(course.skills) ? course.skills : [],
         },
       };
 
-      await collection.updateOne(
-        { id: courseId },
-        { $set: document },
-        { upsert: true }
-      );
+      await collection.updateOne({ id: courseId }, { $set: document }, { upsert: true });
 
       results.push({ id: course.id, title: course.title, vectorLength: vector.length });
     }

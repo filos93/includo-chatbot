@@ -1,7 +1,7 @@
-import ReactMarkdown from "react-markdown";
-import { parseAssistantContent } from "../utils/messageParser.js";
-import CourseCard from "./CourseCard.jsx";
-import IncluDoAvatar from "./IncluDoAvatar.jsx";
+import ReactMarkdown from 'react-markdown';
+import { parseAssistantContent } from '../utils/messageParser.js';
+import CourseCard from './CourseCard.jsx';
+import IncluDoAvatar from './IncluDoAvatar.jsx';
 
 /**
  * Renders assistant Markdown safely with custom brand styling.
@@ -42,7 +42,7 @@ function MarkdownText({ content }) {
  * @param {(courses: import('../utils/messageParser.js').RecommendedCourse[]) => void} props.onOpenExport
  */
 export default function ChatMessage({ message, t, onOpenExport }) {
-  if (message.role === "user") {
+  if (message.role === 'user') {
     return (
       <article className="flex justify-end">
         <div className="max-w-[84%] sm:max-w-[80%] rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed shadow-sm bg-[#1F4E3D] text-[#FFFDF9] whitespace-pre-line">

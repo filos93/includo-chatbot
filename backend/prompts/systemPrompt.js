@@ -1,10 +1,5 @@
-export function buildSystemPrompt(
-  retrievedCourses,
-  language = null,
-  currentStep = 1
-) {
-  const normalizedStep =
-    currentStep === 'DONE' ? 'DONE' : Number(currentStep) || 1;
+export function buildSystemPrompt(retrievedCourses, language = null, currentStep = 1) {
+  const normalizedStep = currentStep === 'DONE' ? 'DONE' : Number(currentStep) || 1;
 
   const coursesContext =
     retrievedCourses.length > 0
@@ -83,7 +78,7 @@ FINAL RECOMMENDATION INSTRUCTIONS (OUTPUT ONLY WHEN DELIVERING \`[[STEP:DONE]]\`
 AVAILABLE COURSE CATALOG (RAG):
 ${coursesContext}`;
 
-  let activeStepInstruction = '';
+  let activeStepInstruction;
 
   if (normalizedStep === 1) {
     activeStepInstruction = `

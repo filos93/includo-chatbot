@@ -35,7 +35,7 @@ const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173')
 
 // Shared MongoDB Atlas rate limiter (works across parallel Vercel instances)
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const CHAT_RATE_LIMIT_MAX = 20;         // POST /api/chat
+const CHAT_RATE_LIMIT_MAX = 20; // POST /api/chat
 const SESSION_READ_RATE_LIMIT_MAX = 60; // GET /api/chat/:sessionId
 const SESSION_DELETE_RATE_LIMIT_MAX = 15; // DELETE /api/chat/:sessionId
 
@@ -246,11 +246,9 @@ app.get('/api/cron/keepalive', async (req, res) => {
 
   try {
     const db = await getDb();
-    await db.collection('keepalive').updateOne(
-      { _id: 'ping' },
-      { $set: { lastSeen: new Date() } },
-      { upsert: true }
-    );
+    await db
+      .collection('keepalive')
+      .updateOne({ _id: 'ping' }, { $set: { lastSeen: new Date() } }, { upsert: true });
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   } catch (error) {
     console.error('Keepalive error:', error);
@@ -304,9 +302,7 @@ app.get('/api/chat/:sessionId', sessionReadRateLimiter, async (req, res) => {
       return res.status(400).json({ error: 'ID sessione non valido.' });
     }
     const db = await getDb();
-    const session = await db
-      .collection('chat_sessions')
-      .findOne({ sessionId });
+    const session = await db.collection('chat_sessions').findOne({ sessionId });
 
     res.json({
       sessionId,
@@ -364,8 +360,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
     }
     const normalizedSessionId = sessionId.trim();
     const normalizedMessage = message.trim();
-    const normalizedLanguage =
-      language === 'en' || language === 'it' ? language : null;
+    const normalizedLanguage = language === 'en' || language === 'it' ? language : null;
 
     const db = await getDb();
     const sessionsCol = db.collection('chat_sessions');

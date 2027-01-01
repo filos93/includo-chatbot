@@ -1,15 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import ChatMessage from "./components/ChatMessage.jsx";
-import IncluDoAvatar from "./components/IncluDoAvatar.jsx";
-import Modal from "./components/Modal.jsx";
-import ProgressBar from "./components/ProgressBar.jsx";
-import { useChat } from "./hooks/useChat.js";
-import { useSession } from "./hooks/useSession.js";
-import { SUPPORTED_LANGUAGES, translations } from "./i18n/translations.js";
-import {
-  generateCoursesPngBlob,
-  triggerBlobDownload,
-} from "./utils/canvasExport.js";
+import { useEffect, useRef, useState } from 'react';
+import ChatMessage from './components/ChatMessage.jsx';
+import IncluDoAvatar from './components/IncluDoAvatar.jsx';
+import Modal from './components/Modal.jsx';
+import ProgressBar from './components/ProgressBar.jsx';
+import { useChat } from './hooks/useChat.js';
+import { useSession } from './hooks/useSession.js';
+import { SUPPORTED_LANGUAGES, translations } from './i18n/translations.js';
+import { generateCoursesPngBlob, triggerBlobDownload } from './utils/canvasExport.js';
 
 /**
  * Root layout shell connecting session/language state, chat flow, and export/reset modals.
@@ -43,7 +40,7 @@ export default function App() {
     onLanguageDetected: selectLanguage,
   });
 
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState('');
   const [showResetModal, setShowResetModal] = useState(false);
   const [exportModalCourses, setExportModalCourses] = useState(null);
   const chatContainerRef = useRef(null);
@@ -53,14 +50,13 @@ export default function App() {
 
   useEffect(() => {
     if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   }, [displayedMessages, isLoading]);
 
   function handleSelectLanguage(lang) {
     selectLanguage(lang);
-    setError("");
+    setError('');
   }
 
   async function handleSend(event) {
@@ -68,7 +64,7 @@ export default function App() {
     const message = input.trim();
     if (!message || isLoading) return;
 
-    setInput("");
+    setInput('');
     await sendMessage(message);
   }
 
@@ -77,7 +73,7 @@ export default function App() {
     setExportModalCourses(null);
     const didReset = await resetChat(resetSession);
     if (didReset) {
-      setInput("");
+      setInput('');
     }
   }
 
@@ -102,13 +98,13 @@ export default function App() {
                 IncluDO
               </h1>
               <span className="hidden sm:inline-block text-[11px] font-medium uppercase tracking-wider bg-[#C85A32] text-white px-2 py-0.5 rounded-full">
-                {selectedLanguage ? t.headerBadge : "Orientamento · Guidance"}
+                {selectedLanguage ? t.headerBadge : 'Orientamento · Guidance'}
               </span>
             </div>
             <p className="text-xs text-[#D5E5DC] truncate mt-0.5">
               {selectedLanguage
                 ? t.headerSubtitle
-                : "Mestieri dei borghi, turismo e digitale · Village crafts, tourism & digital"}
+                : 'Mestieri dei borghi, turismo e digitale · Village crafts, tourism & digital'}
             </p>
           </div>
 
@@ -129,8 +125,8 @@ export default function App() {
                       aria-pressed={isActive}
                       className={`px-2 py-1 text-[11px] font-semibold uppercase rounded-lg transition cursor-pointer ${
                         isActive
-                          ? "bg-[#C85A32] text-white shadow-sm"
-                          : "text-[#D5E5DC] hover:text-white"
+                          ? 'bg-[#C85A32] text-white shadow-sm'
+                          : 'text-[#D5E5DC] hover:text-white'
                       }`}
                     >
                       {lang}
@@ -166,14 +162,14 @@ export default function App() {
               disabled={isLoading || !hasProgress}
               title={
                 !selectedLanguage
-                  ? "Nessuna conversazione attiva da azzerare · No active conversation to reset"
+                  ? 'Nessuna conversazione attiva da azzerare · No active conversation to reset'
                   : hasProgress
                     ? t.newChatTitleActive
                     : t.newChatTitleDisabled
               }
               className="text-xs font-medium bg-[#275A44] hover:bg-[#326E54] disabled:opacity-40 text-[#F6E8D5] border border-[#3D7D61] px-3 py-2 rounded-xl transition cursor-pointer disabled:cursor-not-allowed"
             >
-              {selectedLanguage ? t.newChatBtn : "Nuova chat · New chat"}
+              {selectedLanguage ? t.newChatBtn : 'Nuova chat · New chat'}
             </button>
           </div>
         </header>
@@ -207,16 +203,15 @@ export default function App() {
 
                   <div className="text-xs sm:text-sm text-stone-700 leading-relaxed space-y-1.5 bg-[#FAF6F0] border border-[#EAE0D0] rounded-xl p-3">
                     <p>
-                      <span className="font-semibold text-[#1B4332]">IT:</span>{" "}
-                      Corsi <strong>100% gratuiti</strong> di artigianato e
-                      competenze digitali nei borghi italiani, per imparare un
-                      mestiere e costruire il tuo futuro.
+                      <span className="font-semibold text-[#1B4332]">IT:</span> Corsi{' '}
+                      <strong>100% gratuiti</strong> di artigianato e competenze digitali
+                      nei borghi italiani, per imparare un mestiere e costruire il tuo
+                      futuro.
                     </p>
                     <p className="border-t border-[#E6DDD0] pt-1.5">
-                      <span className="font-semibold text-[#C85A32]">EN:</span>{" "}
-                      <strong>100% free</strong> craft and digital training
-                      courses in Italian villages to learn practical skills and
-                      build your future.
+                      <span className="font-semibold text-[#C85A32]">EN:</span>{' '}
+                      <strong>100% free</strong> craft and digital training courses in
+                      Italian villages to learn practical skills and build your future.
                     </p>
                   </div>
 
@@ -228,7 +223,7 @@ export default function App() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => handleSelectLanguage("it")}
+                    onClick={() => handleSelectLanguage('it')}
                     className="w-full px-4 py-3.5 rounded-xl text-sm font-semibold bg-[#1B4332] hover:bg-[#275A44] text-[#FFFDF9] shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span className="text-base" aria-hidden="true">
@@ -239,7 +234,7 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => handleSelectLanguage("en")}
+                    onClick={() => handleSelectLanguage('en')}
                     className="w-full px-4 py-3.5 rounded-xl text-sm font-semibold bg-[#C85A32] hover:bg-[#B24C27] text-[#FFFDF9] shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span className="text-base" aria-hidden="true">
@@ -270,9 +265,7 @@ export default function App() {
                   <span className="w-1.5 h-1.5 rounded-full bg-[#C85A32] animate-bounce [animation-delay:-0.15s]" />
                   <span className="w-1.5 h-1.5 rounded-full bg-[#C85A32] animate-bounce" />
                 </span>
-                <span className="text-xs text-stone-500">
-                  {t.typingStatus}
-                </span>
+                <span className="text-xs text-stone-500">{t.typingStatus}</span>
               </div>
             </div>
           )}
@@ -301,9 +294,7 @@ export default function App() {
             type="text"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder={
-              selectedLanguage ? t.inputPlaceholder : t.inputPlaceholderNoLang
-            }
+            placeholder={selectedLanguage ? t.inputPlaceholder : t.inputPlaceholderNoLang}
             disabled={isLoading}
             maxLength={4000}
             className="flex-1 min-w-0 bg-[#FAF6F0] border border-[#DCD1C0] rounded-xl px-4 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 focus:bg-[#FFFDF9] focus:outline-none focus:ring-2 focus:ring-[#C85A32] focus:border-transparent disabled:opacity-60 transition"
@@ -337,10 +328,7 @@ export default function App() {
           <div className="flex items-center gap-3">
             <IncluDoAvatar size="md" />
             <div>
-              <h2
-                id="export-modal-title"
-                className="text-base font-bold text-[#1B4332]"
-              >
+              <h2 id="export-modal-title" className="text-base font-bold text-[#1B4332]">
                 {t.shareModalTitle}
               </h2>
               <p className="text-xs text-stone-500">{t.shareModalSubtitle}</p>
@@ -370,13 +358,11 @@ export default function App() {
               </p>
               {course.skills.length > 0 && (
                 <p>
-                  <span className="font-semibold">{t.skillsHeading}:</span>{" "}
-                  {course.skills.join(", ")}
+                  <span className="font-semibold">{t.skillsHeading}:</span>{' '}
+                  {course.skills.join(', ')}
                 </p>
               )}
-              {course.whyItFits && (
-                <p className="text-stone-600">{course.whyItFits}</p>
-              )}
+              {course.whyItFits && <p className="text-stone-600">{course.whyItFits}</p>}
             </div>
           ))}
         </div>
@@ -384,9 +370,7 @@ export default function App() {
         <div className="pt-1">
           <button
             type="button"
-            onClick={() =>
-              exportModalCourses && handleDownloadImage(exportModalCourses)
-            }
+            onClick={() => exportModalCourses && handleDownloadImage(exportModalCourses)}
             className="w-full px-4 py-3 rounded-xl text-xs font-semibold bg-[#C85A32] hover:bg-[#B24C27] text-white transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
             <svg
@@ -415,17 +399,12 @@ export default function App() {
       >
         <div className="flex items-center gap-3">
           <IncluDoAvatar size="md" />
-          <h2
-            id="reset-modal-title"
-            className="text-base font-bold text-[#1B4332]"
-          >
+          <h2 id="reset-modal-title" className="text-base font-bold text-[#1B4332]">
             {t.resetModalTitle}
           </h2>
         </div>
 
-        <p className="text-sm text-stone-600 leading-relaxed">
-          {t.resetModalBody}
-        </p>
+        <p className="text-sm text-stone-600 leading-relaxed">{t.resetModalBody}</p>
 
         <div className="flex justify-end gap-2.5 pt-2">
           <button

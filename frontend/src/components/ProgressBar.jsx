@@ -46,15 +46,13 @@ export default function ProgressBar({ currentStepNumber, isCompleted, t }) {
               {t.progressStep(currentStep, totalSteps)}
             </strong>
             <span className="mx-1.5 text-stone-400">·</span>
-            <span className="text-[#9E3518] font-medium">
-              {activeStepMeta.title}
-            </span>
+            <span className="text-[#9E3518] font-medium">{activeStepMeta.title}</span>
           </span>
         )}
 
         <span className="text-[11px] font-medium text-stone-500 shrink-0">
           {isCompleted
-            ? "100%"
+            ? '100%'
             : `${Math.round(((currentStep - 1) / totalSteps) * 100)}%`}
         </span>
       </div>
@@ -70,19 +68,19 @@ export default function ProgressBar({ currentStepNumber, isCompleted, t }) {
               <div
                 className={`h-1.5 rounded-full transition-all duration-300 ${
                   isStepDone
-                    ? "bg-[#2D6A4F]"
+                    ? 'bg-[#2D6A4F]'
                     : isStepActive
-                      ? "bg-[#C85A32]"
-                      : "bg-[#DDD2C0]"
+                      ? 'bg-[#C85A32]'
+                      : 'bg-[#DDD2C0]'
                 }`}
               />
               <p
                 className={`text-[10px] sm:text-[11px] text-center truncate transition-colors ${
                   isStepDone
-                    ? "font-medium text-[#1B4332]"
+                    ? 'font-medium text-[#1B4332]'
                     : isStepActive
-                      ? "font-semibold text-[#C85A32]"
-                      : "text-stone-400"
+                      ? 'font-semibold text-[#C85A32]'
+                      : 'text-stone-400'
                 }`}
               >
                 {step.shortLabel}

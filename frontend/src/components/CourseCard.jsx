@@ -41,8 +41,8 @@ export default function CourseCard({ course, index, t }) {
         <span
           className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border ${
             isRemote
-              ? "bg-[#EEF4FA] text-[#1E4976] border-[#C8DCF0]"
-              : "bg-[#FCEEE8] text-[#9E3518] border-[#F2C7B6]"
+              ? 'bg-[#EEF4FA] text-[#1E4976] border-[#C8DCF0]'
+              : 'bg-[#FCEEE8] text-[#9E3518] border-[#F2C7B6]'
           }`}
         >
           {isRemote ? (
