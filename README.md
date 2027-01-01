@@ -40,7 +40,7 @@ It guides users through a structured 5-step orientation flow, recommends matchin
 
 - **Frontend**: React 18, Vite 6, Tailwind CSS v4, `react-markdown`
 - **Backend**: Node.js, Express, MongoDB (Atlas), Gemini API, `@vercel/functions`
-- **Deployment**: Vercel (two separate projects: `backend/` and `frontend/`)
+- **CI & Deployment**: GitHub Actions (`ci.yml`), Vercel (two separate projects: `backend/` and `frontend/`)
 
 ---
 
@@ -48,6 +48,9 @@ It guides users through a structured 5-step orientation flow, recommends matchin
 
 ```text
 .
+├── .github/
+│   └── workflows/
+│       └── ci.yml         # CI quality checks (lint, format, test, build)
 ├── backend/
 │   ├── data/              # Sample course data files for RAG ingestion
 │   ├── server.js          # Express app (serverless-compatible via process.env.VERCEL)
@@ -74,11 +77,22 @@ It guides users through a structured 5-step orientation flow, recommends matchin
 
 ---
 
+## API Endpoints
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/chat` | Public (20 req/min/IP) | Processes user messages, updates the 5-step flow, and returns RAG course recommendations |
+| `DELETE` | `/api/chat/:sessionId` | Public | Clears stored conversation history for the given session ID |
+| `POST` | `/api/courses/ingest` | `x-ingest-key` header | Seeds/re-embeds the sample course catalog into MongoDB Atlas |
+| `GET` | `/api/cron/keepalive` | `CRON_SECRET` | Scheduled keep-alive check invoked by Vercel Cron |
+
+---
+
 ## Local Development
 
 ### Prerequisites
 
-- **Node.js** (v18+ recommended)
+- **Node.js** (v18+ recommended; CI runs on Node.js 22)
 - **MongoDB** (local instance or MongoDB Atlas cluster)
 - **Gemini API Key**
 
@@ -116,6 +130,26 @@ npm run dev
 ```
 
 Open the local URL shown in the terminal (typically `http://localhost:5173`).
+
+### 3. Scripts & Testing
+
+Run these checks locally inside `backend/` or `frontend/` before opening a Pull Request:
+
+```bash
+npm run lint           # Run linter
+npm run format:check   # Verify code formatting
+npm test               # Run test suite
+npm run build          # Frontend only: build production Vite bundle
+```
+
+---
+
+## CI & Quality Checks
+
+GitHub Actions (`.github/workflows/ci.yml`) runs two parallel jobs on every `push` and `pull_request` targeting `main` using Node.js 22:
+
+- **Backend (`lint`, `format:check`, `test`)**
+- **Frontend (`lint`, `format:check`, `test`, `build`)**
 
 ---
 
@@ -155,4 +189,4 @@ This monorepo deploys as two separate Vercel projects:
 
 ## License
 
-All rights reserved. See MIT License.
+MIT License.
