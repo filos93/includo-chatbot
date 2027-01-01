@@ -9,16 +9,18 @@ It guides users through a structured 5-step orientation flow, recommends matchin
 ## Live Demo
 
 - **Web App**: https://includo-chatbot-frontend.vercel.app
+- **Backend API**: https://includo-chatbot-backend.vercel.app
 
 ---
 
 ## Features
 
 - **Bilingual Onboarding & Auto-Detection**: Seamless Italian (`IT`) and English (`EN`) experience with explicit language switching and automatic detection.
-- **5-Step Guided Orientation**: Tracks progress across *Interest*, *Time*, *Format (Remote/In-person)*, *Goal*, and *Level*.
-- **RAG Course Recommendations**: Uses MongoDB and the Gemini API to match user profiles against a curated sample course catalog and display structured recommendation cards.
-- **PNG Export**: Users can download a formatted PNG card of their recommended courses directly from the browser.
-- **Persistent Sessions**: Conversation history is stored in MongoDB and tied to a browser session ID.
+- **5-Step Guided Orientation**: Tracks progress across *Interest*, *Time*, *Format (Remote/In-person)*, *Goal*, and *Level*, including prose-first discovery prompts and open post-recommendation follow-up Q&A.
+- **RAG Course Recommendations**: Uses MongoDB Atlas vector search and the Gemini API to match user profiles against a curated sample catalog of 12 courses and display 1–2 structured recommendation cards.
+- **Responsive Chat UX**: Optimistic message rendering and immediate input clearing with automatic error rollback and focus restoration.
+- **PNG Export**: Users can download a formatted PNG summary card of their recommended courses directly from the browser.
+- **Persistent Sessions**: Conversation history is stored in MongoDB and tied to a browser session ID, with one-click reset (`DELETE /api/chat/:sessionId`).
 - **Serverless-Ready**: Configured for deployment on Vercel with MongoDB connection pooling, Vite dev proxying, production API rewrites, and a daily keep-alive cron job.
 
 ---
@@ -26,11 +28,11 @@ It guides users through a structured 5-step orientation flow, recommends matchin
 ## Security & Guardrails
 
 - **Shared Serverless Rate Limiting**: `POST /api/chat` enforces **20 requests/minute per IP** across parallel Vercel instances using an atomic `findOneAndUpdate` counter in MongoDB (`rate_limits`). Client IPs are SHA-256 hashed before storage—no raw IPs are persisted.
-- **Automatic Cleanup (TTL Index)**: `ensureRateLimitIndex()` programmatically creates and maintains a MongoDB TTL index (`expiresAt_1`, `expireAfterSeconds: 0`) on cold start so expired rate-limit buckets are automatically purged[span_0](start_span)[span_0](end_span).
+- **Automatic Cleanup (TTL Index)**: `ensureRateLimitIndex()` programmatically creates and maintains a MongoDB TTL index (`expiresAt_1`, `expireAfterSeconds: 0`) on cold start so expired rate-limit buckets are automatically purged.
 - **Input Validation & Fail-Closed Secrets**: Enforces a 1 MB JSON body limit (`413`), malformed JSON handling (`400`), 4,000-character message cap (`400`), and strict string validation against NoSQL operator injection. Protected endpoints (`/api/cron/keepalive`, `/api/courses/ingest`) fail closed when `CRON_SECRET` or `INGEST_API_KEY` are missing.
 - **Least-Privilege Database Access**: MongoDB Atlas credentials are scoped strictly to `readWrite` on `includo_db`.
-- **Client-Side Privacy**: Browser `localStorage` stores only `includo_language` and an anonymous `includo_session_id` UUID—no API keys, credentials, or PII[span_1](start_span)[span_1](end_span).
-- **AI Safety & Grounding**: Resists prompt-injection attempts without leaking system instructions or internal `[STEP:...]` tags[span_2](start_span)[span_2](end_span), and declines out-of-scope queries without fabricating courses or contact details[span_3](start_span)[span_3](end_span).
+- **Client-Side Privacy**: Browser `localStorage` stores only `includo_language` and an anonymous `includo_session_id` UUID—no API keys, credentials, or PII.
+- **AI Safety & Grounding**: Resists prompt-injection attempts without leaking system instructions or internal `[STEP:...]` tags, enforces modality constraints (e.g., no in-person-only craft courses when online-only is requested), and declines out-of-scope queries without fabricating courses or contact details.
 
 ---
 
@@ -54,7 +56,11 @@ It guides users through a structured 5-step orientation flow, recommends matchin
 │   └── vercel.json        # File bundling & keep-alive cron configuration
 ├── frontend/
 │   ├── src/
-│   │   ├── App.jsx        # Main chat UI, 5-step tracker, & PNG generator
+│   │   ├── components/    # ChatMessage, CourseCard, IncludoAvatar, Modal, ProgressBar
+│   │   ├── hooks/         # useChat, useSession
+│   │   ├── i18n/          # IT/EN translations
+│   │   ├── utils/         # messageParser, canvasExport
+│   │   ├── App.jsx        # Root layout shell & composer
 │   │   ├── index.css      # Tailwind v4 imports & custom wallpaper styling
 │   │   └── main.jsx       # React entry point
 │   ├── index.html

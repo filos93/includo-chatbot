@@ -44,6 +44,8 @@ export default function App() {
   const [showResetModal, setShowResetModal] = useState(false);
   const [exportModalCourses, setExportModalCourses] = useState(null);
   const chatContainerRef = useRef(null);
+  const inputRef = useRef(null);
+  const wasLoadingRef = useRef(false);
 
   const t = translations[activeLang];
   const hasProgress = Boolean(selectedLanguage) || serverMessages.length > 0;
@@ -53,6 +55,13 @@ export default function App() {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   }, [displayedMessages, isLoading]);
+
+  useEffect(() => {
+    if (wasLoadingRef.current && !isLoading) {
+      inputRef.current?.focus();
+    }
+    wasLoadingRef.current = isLoading;
+  }, [isLoading]);
 
   function handleSelectLanguage(lang) {
     selectLanguage(lang);
@@ -64,13 +73,16 @@ export default function App() {
     const message = input.trim();
     if (!message || isLoading) return;
 
+    setInput('');
+
     try {
       const didSend = await sendMessage(message);
-      if (didSend !== false) {
-        setInput('');
+      if (didSend === false) {
+        setInput((current) => (current.trim() ? current : message));
       }
     } catch (err) {
       console.error('Failed to send message:', err);
+      setInput((current) => (current.trim() ? current : message));
     }
   }
 
@@ -256,7 +268,7 @@ export default function App() {
 
           {displayedMessages.map((message, index) => (
             <ChatMessage
-              key={`${index}-${message.content.slice(0, 12)}`}
+              key={`${message.role}-${index}-${message.content.slice(0, 12)}`}
               message={message}
               t={t}
               onOpenExport={setExportModalCourses}
@@ -297,6 +309,7 @@ export default function App() {
             {t.inputAriaLabel}
           </label>
           <input
+            ref={inputRef}
             id="chat-message"
             type="text"
             value={input}
