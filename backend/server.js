@@ -20,6 +20,7 @@ const PORT = Number(process.env.PORT || 5001);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const maxMessageLength = 4000;
 
+/** @type {Record<number, string>} */
 const STEP_PROFILE_FIELDS = {
   1: 'interest',
   2: 'time',
@@ -39,14 +40,21 @@ const CHAT_RATE_LIMIT_MAX = 20; // POST /api/chat
 const SESSION_READ_RATE_LIMIT_MAX = 60; // GET /api/chat/:sessionId
 const SESSION_DELETE_RATE_LIMIT_MAX = 15; // DELETE /api/chat/:sessionId
 
+/** @type {Promise<string | void> | null} */
 let rateLimitIndexReady = null;
 
+/**
+ * Ensures the TTL index exists for the shared rate_limits collection.
+ *
+ * @param {import('mongodb').Db} db
+ * @returns {Promise<string | void>}
+ */
 function ensureRateLimitIndex(db) {
   if (!rateLimitIndexReady) {
     rateLimitIndexReady = db
       .collection('rate_limits')
       .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
-      .catch((err) => {
+      .catch((/** @type {unknown} */ err) => {
         rateLimitIndexReady = null;
         console.error('Failed to ensure rate_limits TTL index:', err);
       });
@@ -109,7 +117,7 @@ function createRateLimiter({ scope, maxRequests, windowMs = RATE_LIMIT_WINDOW_MS
       await ensureRateLimitIndex(db);
 
       const result = await db.collection('rate_limits').findOneAndUpdate(
-        { _id: key },
+        { _id: /** @type {any} */ (key) },
         {
           $inc: { count: 1 },
           $setOnInsert: { expiresAt },
@@ -221,7 +229,10 @@ function stripControlTags(rawText) {
 
 app.use(
   cors({
-    origin(origin, callback) {
+    origin(
+      /** @type {string | undefined} */ origin,
+      /** @type {(err: Error | null, allow?: boolean) => void} */ callback
+    ) {
       if (!origin || ALLOWED_ORIGINS.includes(origin.replace(/\/+$/, ''))) {
         return callback(null, true);
       }
@@ -250,7 +261,11 @@ app.get('/api/cron/keepalive', async (req, res) => {
     const db = await getDb();
     await db
       .collection('keepalive')
-      .updateOne({ _id: 'ping' }, { $set: { lastSeen: new Date() } }, { upsert: true });
+      .updateOne(
+        { _id: /** @type {any} */ ('ping') },
+        { $set: { lastSeen: new Date() } },
+        { upsert: true }
+      );
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   } catch (error) {
     console.error('Keepalive error:', error);
@@ -386,6 +401,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
     const effectiveLanguage = normalizedLanguage ?? sessionLanguage;
 
     // Determine current active step from the last assistant turn (defaults to 1)
+    /** @type {number | 'DONE'} */
     let currentStep = 1;
     for (let i = history.length - 1; i >= 0; i--) {
       if (history[i].role === 'assistant') {
@@ -407,6 +423,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
 
     // 2. Skip RAG on Steps 1–4 (systemPrompt only uses broad area themes there — no course menu).
     //    On Step 5 / DONE, embed the compact structured profile only on cache miss.
+    /** @type {Array<{ id: string, metadata: import('./services/ragService.js').CourseMetadata }>} */
     let relevantCourses = [];
     let nextRagCache = existingRagCache;
 
@@ -465,6 +482,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       : null;
 
     // Enforce monotonic single-step progression (never skip steps or lose state)
+    /** @type {number | 'DONE'} */
     let parsedStep = currentStep;
     if (typeof currentStep === 'number') {
       const allowedNextStep = currentStep < 5 ? currentStep + 1 : 'DONE';
@@ -524,6 +542,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       },
     ];
 
+    /** @type {Record<string, any>} */
     const updateFields = {
       sessionId: normalizedSessionId,
       messages: finalHistory.slice(-40),
@@ -560,7 +579,8 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
   }
 });
 
-app.use((error, _req, res, _next) => {
+/** @type {import('express').ErrorRequestHandler<any, { error: string }>} */
+const errorHandler = (error, _req, res, _next) => {
   if (error?.type === 'entity.too.large' || error?.status === 413) {
     return res.status(413).json({ error: 'Payload troppo grande.' });
   }
@@ -569,7 +589,9 @@ app.use((error, _req, res, _next) => {
   }
   console.error('Request error:', error);
   res.status(500).json({ error: 'Si è verificato un errore durante la richiesta.' });
-});
+};
+
+app.use(errorHandler);
 
 if (!process.env.VERCEL) {
   const server = app.listen(PORT, () => {

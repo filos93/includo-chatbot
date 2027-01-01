@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (lint, format, test)
+    name: Backend (typecheck, lint, format, test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,6 +34,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck (JSDoc)
+        run: npm run typecheck
+
       - name: Lint
         run: npm run lint
 
@@ -44,7 +47,7 @@ jobs:
         run: npm test
 
   frontend:
-    name: Frontend (lint, format, test, build)
+    name: Frontend (typecheck, lint, format, test, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -62,6 +65,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Typecheck (JSDoc)
+        run: npm run typecheck
 
       - name: Lint
         run: npm run lint

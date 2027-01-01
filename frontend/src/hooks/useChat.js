@@ -5,6 +5,13 @@ import { parseAssistantContent } from '../utils/messageParser.js';
 const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 /**
+ * @typedef {object} ChatMessage
+ * @property {string} role
+ * @property {string} content
+ * @property {number | 'DONE' | null} [step]
+ */
+
+/**
  * Safely parses a JSON HTTP response and throws a readable error on failure.
  *
  * @param {Response} response
@@ -50,7 +57,7 @@ export function useChat({
   onHistoryLoaded,
   onLanguageDetected,
 }) {
-  const [serverMessages, setServerMessages] = useState([]);
+  const [serverMessages, setServerMessages] = useState(/** @type {ChatMessage[]} */ ([]));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -90,7 +97,11 @@ export function useChat({
           onHistoryLoadedRef.current?.(data.language ?? null);
         }
       } catch (loadError) {
-        if (active) setError(loadError.message);
+        if (active) {
+          setError(
+            loadError instanceof Error ? loadError.message : genericErrorRef.current
+          );
+        }
       }
     }
 
@@ -141,10 +152,12 @@ export function useChat({
   }, [serverMessages, totalSteps]);
 
   const sendMessage = useCallback(
+    /** @param {string} rawMessage */
     async (rawMessage) => {
       const message = rawMessage.trim();
       if (!message || isLoading) return false;
 
+      /** @type {ChatMessage} */
       const optimisticMessage = { role: 'user', content: message };
       setServerMessages((current) => [...current, optimisticMessage]);
       setError('');
@@ -174,7 +187,9 @@ export function useChat({
         setServerMessages((current) =>
           current.filter((msg) => msg !== optimisticMessage)
         );
-        setError(sendError.message);
+        setError(
+          sendError instanceof Error ? sendError.message : genericErrorRef.current
+        );
         return false;
       } finally {
         setIsLoading(false);
@@ -184,6 +199,7 @@ export function useChat({
   );
 
   const resetChat = useCallback(
+    /** @param {() => void} onResetSession */
     async (onResetSession) => {
       setError('');
       try {
@@ -199,7 +215,9 @@ export function useChat({
         setServerMessages([]);
         return true;
       } catch (resetError) {
-        setError(resetError.message);
+        setError(
+          resetError instanceof Error ? resetError.message : genericErrorRef.current
+        );
         return false;
       }
     },

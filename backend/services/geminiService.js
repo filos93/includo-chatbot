@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import 'dotenv/config';
 
+/** @type {GoogleGenAI | null} */
 let aiClient = null;
 
 /**
@@ -93,7 +94,10 @@ export async function generateChatReply(systemInstruction, historyMessages) {
         return response.text;
       } catch (err) {
         lastError = err;
-        const status = err?.status;
+        const status =
+          typeof err === 'object' && err !== null && 'status' in err
+            ? err.status
+            : undefined;
 
         // Fail fast on bad requests or invalid API keys instead of hitting fallback models
         if (status === 400 || status === 401 || status === 403) {

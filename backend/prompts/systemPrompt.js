@@ -1,3 +1,26 @@
+/**
+ * @typedef {object} CourseMetadata
+ * @property {string} [title]
+ * @property {string} [description]
+ * @property {string} [duration]
+ * @property {boolean} [remote]
+ * @property {string[]} [skills]
+ */
+
+/**
+ * @typedef {object} RetrievedCourse
+ * @property {CourseMetadata} metadata
+ */
+
+/**
+ * Builds the step-aware system prompt for the IncluDO orientation assistant.
+ *
+ * @param {RetrievedCourse[]} retrievedCourses
+ * @param {'it' | 'en' | null} [language=null]
+ * @param {number | 'DONE'} [currentStep=1]
+ * @param {{ step1FollowUpAsked?: boolean }} [options={}]
+ * @returns {string}
+ */
 export function buildSystemPrompt(
   retrievedCourses,
   language = null,

@@ -1,7 +1,35 @@
 import { getDb } from './db.js';
 import { generateEmbedding } from './geminiService.js';
 
+/**
+ * @typedef {object} CourseMetadata
+ * @property {string} title
+ * @property {string} description
+ * @property {string} duration
+ * @property {boolean} remote
+ * @property {string[]} skills
+ */
+
+/**
+ * @typedef {object} CourseInput
+ * @property {string} id
+ * @property {string} title
+ * @property {string} [description]
+ * @property {string} [duration]
+ * @property {boolean} [remote]
+ * @property {string[]} [skills]
+ */
+
+/**
+ * @typedef {object} CourseDocument
+ * @property {string} id
+ * @property {number[]} [vector]
+ * @property {CourseMetadata} metadata
+ */
+
 const COURSES_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes per warm instance
+
+/** @type {{ data: CourseDocument[] | null, expiresAt: number }} */
 let coursesCache = { data: null, expiresAt: 0 };
 
 const PROFILE_QUERY_FIELDS = [
@@ -14,7 +42,7 @@ const PROFILE_QUERY_FIELDS = [
 /**
  * Formats a course JSON object into the exact embedding text string required.
  *
- * @param {object} course
+ * @param {CourseInput} course
  * @returns {string}
  */
 export function buildCourseEmbeddingText(course) {
@@ -59,13 +87,18 @@ export function invalidateCoursesCache() {
   coursesCache = { data: null, expiresAt: 0 };
 }
 
+/**
+ * @returns {Promise<CourseDocument[]>}
+ */
 async function loadAllCourses() {
   if (coursesCache.data && Date.now() < coursesCache.expiresAt) {
     return coursesCache.data;
   }
 
   const db = await getDb();
-  const docs = await db.collection('courses').find({}).toArray();
+  const docs = /** @type {CourseDocument[]} */ (
+    /** @type {unknown} */ (await db.collection('courses').find({}).toArray())
+  );
   coursesCache = {
     data: docs,
     expiresAt: Date.now() + COURSES_CACHE_TTL_MS,
@@ -78,7 +111,7 @@ async function loadAllCourses() {
  * or downloading vectors on a cold instance. Preserves input order.
  *
  * @param {string[]} courseIds
- * @returns {Promise<Array<{ id: string, metadata: object }>>}
+ * @returns {Promise<Array<{ id: string, metadata: CourseMetadata }>>}
  */
 export async function getCoursesByIds(courseIds) {
   if (!Array.isArray(courseIds) || courseIds.length === 0) return [];
@@ -93,28 +126,33 @@ export async function getCoursesByIds(courseIds) {
   ];
   if (uniqueIds.length === 0) return [];
 
+  /** @type {CourseDocument[]} */
   let docs;
   if (coursesCache.data && Date.now() < coursesCache.expiresAt) {
     const idSet = new Set(uniqueIds);
     docs = coursesCache.data.filter((course) => idSet.has(course.id));
   } else {
     const db = await getDb();
-    docs = await db
-      .collection('courses')
-      .find({ id: { $in: uniqueIds } }, { projection: { vector: 0 } })
-      .toArray();
+    docs = /** @type {CourseDocument[]} */ (
+      /** @type {unknown} */ (
+        await db
+          .collection('courses')
+          .find({ id: { $in: uniqueIds } }, { projection: { vector: 0 } })
+          .toArray()
+      )
+    );
   }
 
   const byId = new Map(
     docs.map((course) => [course.id, { id: course.id, metadata: course.metadata }])
   );
-  return uniqueIds.map((id) => byId.get(id)).filter(Boolean);
+  return uniqueIds.map((id) => byId.get(id)).filter((entry) => entry !== undefined);
 }
 
 /**
  * Ingests an array of courses, computes embeddings, and upserts into MongoDB.
  *
- * @param {object[]} courses
+ * @param {CourseInput[]} courses
  * @returns {Promise<Array<{ id: string, title: string, vectorLength: number }>>}
  */
 export async function ingestCourses(courses) {
@@ -123,6 +161,7 @@ export async function ingestCourses(courses) {
   }
   const db = await getDb();
   const collection = db.collection('courses');
+  /** @type {Array<{ id: string, title: string, vectorLength: number }>} */
   const results = [];
 
   try {
@@ -162,6 +201,13 @@ export async function ingestCourses(courses) {
   return results;
 }
 
+/**
+ * Computes cosine similarity between two numeric vectors.
+ *
+ * @param {number[]} vecA
+ * @param {number[]} vecB
+ * @returns {number}
+ */
 function cosineSimilarity(vecA, vecB) {
   if (
     !Array.isArray(vecA) ||
@@ -188,7 +234,7 @@ function cosineSimilarity(vecA, vecB) {
  *
  * @param {string} queryText
  * @param {number} [topK=4]
- * @returns {Promise<Array<{ id: string, metadata: object, score: number }>>}
+ * @returns {Promise<Array<{ id: string, metadata: CourseMetadata, score: number }>>}
  */
 export async function retrieveRelevantCourses(queryText, topK = 4) {
   if (typeof queryText !== 'string' || !queryText.trim()) return [];

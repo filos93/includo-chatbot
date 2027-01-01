@@ -42,9 +42,11 @@ export default function App() {
 
   const [input, setInput] = useState('');
   const [showResetModal, setShowResetModal] = useState(false);
-  const [exportModalCourses, setExportModalCourses] = useState(null);
-  const chatContainerRef = useRef(null);
-  const inputRef = useRef(null);
+  const [exportModalCourses, setExportModalCourses] = useState(
+    /** @type {import('./utils/messageParser.js').RecommendedCourse[] | null} */ (null)
+  );
+  const chatContainerRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const wasLoadingRef = useRef(false);
 
   const t = translations[activeLang];
@@ -63,11 +65,13 @@ export default function App() {
     wasLoadingRef.current = isLoading;
   }, [isLoading]);
 
+  /** @param {import('./i18n/translations.js').LanguageCode} lang */
   function handleSelectLanguage(lang) {
     selectLanguage(lang);
     setError('');
   }
 
+  /** @param {import('react').FormEvent<HTMLFormElement>} event */
   async function handleSend(event) {
     event.preventDefault();
     const message = input.trim();
@@ -95,6 +99,7 @@ export default function App() {
     }
   }
 
+  /** @param {import('./utils/messageParser.js').RecommendedCourse[]} courses */
   async function handleDownloadImage(courses) {
     try {
       const pngBlob = await generateCoursesPngBlob(courses, t);

@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write . --ignore-path ../.prettierignore",
-    "format:check": "prettier --check . --ignore-path ../.prettierignore"
+    "format:check": "prettier --check . --ignore-path ../.prettierignore",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -22,6 +23,8 @@
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.3.0",
@@ -30,6 +33,7 @@
     "jsdom": "^31.3.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
     "vite": "^6.0.5",
     "vitest": "^5.1.2"
   }
