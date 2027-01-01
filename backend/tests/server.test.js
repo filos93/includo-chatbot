@@ -312,7 +312,7 @@ describe('server API routes', () => {
       expect(res.body.retrievedCoursesCount).toBe(1);
       expect(retrieveRelevantCoursesMock).toHaveBeenCalledWith(
         buildProfileQuery(profile),
-        8
+        12
       );
       expect(sessionUpdateOneMock.mock.calls[0][1].$set.ragCache.courseIds).toEqual([
         'wood',

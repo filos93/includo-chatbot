@@ -158,10 +158,12 @@ const sessionDeleteRateLimiter = createRateLimiter({
 
 const STEP_TAG_RE = /\[{1,2}\s*STEP\s*:\s*(\d+|DONE)\s*\]{1,2}/i;
 const LANG_TAG_RE = /\[{1,2}\s*LANG\s*:\s*(it|en)\s*\]{1,2}/i;
+const SUBSTEP_TAG_RE = /\[{1,2}\s*SUBSTEP\s*:\s*(1B)\s*\]{1,2}/i;
 const STEP_TAG_SOURCE = /\[{1,2}\s*STEP\s*:\s*(?:\d+|DONE)\s*\]{1,2}/.source;
 const LANG_TAG_SOURCE = /\[{1,2}\s*LANG\s*:\s*(?:it|en)\s*\]{1,2}/.source;
+const SUBSTEP_TAG_SOURCE = /\[{1,2}\s*SUBSTEP\s*:\s*1B\s*\]{1,2}/.source;
 
-const CONTROL_TAG_SOURCE = `(?:${STEP_TAG_SOURCE}|${LANG_TAG_SOURCE})`;
+const CONTROL_TAG_SOURCE = `(?:${STEP_TAG_SOURCE}|${LANG_TAG_SOURCE}|${SUBSTEP_TAG_SOURCE})`;
 const CONTROL_TAG_GROUP_SOURCE = `${CONTROL_TAG_SOURCE}(?:[ \\t]*${CONTROL_TAG_SOURCE})*`;
 
 const FENCED_CONTROL_TAG_RE = new RegExp(
@@ -193,8 +195,8 @@ const WRAPPED_CONTROL_TAG_RE = new RegExp(
 const BARE_CONTROL_TAG_RE = new RegExp(CONTROL_TAG_SOURCE, 'gi');
 
 /**
- * Strips hidden [STEP:...] and [LANG:...] tags (including Markdown/backtick wrappers)
- * and any orphaned empty backtick artifacts left behind by the LLM.
+ * Strips hidden [STEP:...], [LANG:...], and [SUBSTEP:...] tags (including
+ * Markdown/backtick wrappers) and any orphaned empty backtick artifacts left by the LLM.
  *
  * @param {string} rawText
  * @returns {string}
@@ -375,6 +377,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       existingSession?.profile && typeof existingSession.profile === 'object'
         ? existingSession.profile
         : {};
+    const existingStep1FollowUpAsked = Boolean(existingSession?.step1FollowUpAsked);
     const existingRagCache = existingSession?.ragCache || null;
     const sessionLanguage =
       existingSession?.language === 'it' || existingSession?.language === 'en'
@@ -402,7 +405,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       { role: 'user', content: normalizedMessage, timestamp: new Date() },
     ];
 
-    // 2. Skip RAG on Steps 1–4 (systemPrompt only uses static catalogTracksList there).
+    // 2. Skip RAG on Steps 1–4 (systemPrompt only uses broad area themes there — no course menu).
     //    On Step 5 / DONE, embed the compact structured profile only on cache miss.
     let relevantCourses = [];
     let nextRagCache = existingRagCache;
@@ -430,9 +433,10 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
         relevantCourses = await getCoursesByIds(existingRagCache.courseIds);
       }
 
-      // Cache miss or stale course IDs (e.g., catalog re-ingested) -> embed once
+      // Cache miss or stale course IDs (e.g., catalog re-ingested) -> embed once.
+      // Retrieve up to 12 so a Step 3 craft-to-online switch never starves Track B courses.
       if (relevantCourses.length === 0) {
-        relevantCourses = await retrieveRelevantCourses(queryText, 8);
+        relevantCourses = await retrieveRelevantCourses(queryText, 12);
         if (relevantCourses.length > 0) {
           nextRagCache = {
             queryHash,
@@ -448,7 +452,8 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
     const systemPrompt = buildSystemPrompt(
       relevantCourses,
       effectiveLanguage,
-      currentStep
+      currentStep,
+      { step1FollowUpAsked: existingStep1FollowUpAsked }
     );
     const rawAssistantReply = await generateChatReply(systemPrompt, updatedHistory);
 
@@ -477,16 +482,35 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
         ? rawParsedLang
         : effectiveLanguage;
 
+    const substepMatch = rawAssistantReply.match(SUBSTEP_TAG_RE);
+    const rawSubstep = substepMatch ? substepMatch[1].toUpperCase() : null;
+
     const assistantReply = stripControlTags(rawAssistantReply);
 
-    // Save the accepted answer to the structured profile only when a step advances
+    // Track the single Step 1 Option B follow-up and merge Turn 1 + Turn 2 interests
     const nextProfile = { ...existingProfile };
-    if (
+    let nextStep1FollowUpAsked = existingStep1FollowUpAsked;
+
+    if (currentStep === 1 && parsedStep === 1 && rawSubstep === '1B') {
+      if (!existingStep1FollowUpAsked) {
+        nextProfile.interest = normalizedMessage.slice(0, 300);
+        nextStep1FollowUpAsked = true;
+      }
+    } else if (
       typeof currentStep === 'number' &&
       parsedStep !== currentStep &&
       STEP_PROFILE_FIELDS[currentStep]
     ) {
-      nextProfile[STEP_PROFILE_FIELDS[currentStep]] = normalizedMessage.slice(0, 300);
+      const field = STEP_PROFILE_FIELDS[currentStep];
+      if (currentStep === 1 && existingProfile.interest) {
+        nextProfile[field] =
+          `${existingProfile.interest.slice(0, 140)} — ${normalizedMessage.slice(0, 150)}`;
+      } else {
+        nextProfile[field] = normalizedMessage.slice(0, 300);
+      }
+      if (currentStep === 1) {
+        nextStep1FollowUpAsked = false;
+      }
     }
 
     // 4. Persist updated conversation, profile, language, and RAG cache in MongoDB
@@ -504,6 +528,7 @@ app.post('/api/chat', chatRateLimiter, async (req, res) => {
       sessionId: normalizedSessionId,
       messages: finalHistory.slice(-40),
       profile: nextProfile,
+      step1FollowUpAsked: nextStep1FollowUpAsked,
       updatedAt: new Date(),
     };
     if (nextRagCache) {

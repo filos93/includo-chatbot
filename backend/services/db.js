@@ -3,6 +3,7 @@ import { attachDatabasePool } from '@vercel/functions';
 import 'dotenv/config';
 
 const DB_NAME = process.env.MONGODB_DB_NAME || 'includo_db';
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
 let client;
 let dbInstance;
@@ -32,6 +33,9 @@ export async function getDb() {
           database
             .collection('chat_sessions')
             .createIndex({ sessionId: 1 }, { unique: true }),
+          database
+            .collection('chat_sessions')
+            .createIndex({ updatedAt: 1 }, { expireAfterSeconds: SESSION_TTL_SECONDS }),
         ]);
 
         if (process.env.VERCEL) {
@@ -43,25 +47,23 @@ export async function getDb() {
         console.log('Connected to MongoDB Atlas');
         return database;
       } catch (error) {
+        connection = undefined;
         await mongoClient.close().catch(() => {});
         throw error;
       }
     })();
   }
 
-  try {
-    return await connection;
-  } catch (error) {
-    connection = undefined;
-    throw error;
-  }
+  return connection;
 }
 
 export async function closeDb() {
-  if (client) {
-    await client.close();
-  }
+  const activeClient = client;
   client = undefined;
   dbInstance = undefined;
   connection = undefined;
+
+  if (activeClient) {
+    await activeClient.close();
+  }
 }
