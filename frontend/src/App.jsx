@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ChatMessage from './components/ChatMessage.jsx';
-import IncluDoAvatar from './components/IncluDoAvatar.jsx';
+import IncludoAvatar from './components/IncludoAvatar.jsx';
 import Modal from './components/Modal.jsx';
 import ProgressBar from './components/ProgressBar.jsx';
 import { useChat } from './hooks/useChat.js';
@@ -193,7 +193,7 @@ export default function App() {
           {/* Bilingual Onboarding Card */}
           {!selectedLanguage && serverMessages.length === 0 && (
             <article className="flex items-end gap-2.5 justify-start">
-              <IncluDoAvatar size="sm" />
+              <IncludoAvatar size="sm" />
 
               <div className="w-full max-w-md bg-[#FFFDF9] border border-[#E6DDD0] rounded-2xl rounded-bl-sm p-5 shadow-md space-y-4">
                 <div className="space-y-2.5">
@@ -258,7 +258,7 @@ export default function App() {
 
           {isLoading && (
             <div className="flex items-end gap-2.5" role="status">
-              <IncluDoAvatar size="sm" />
+              <IncludoAvatar size="sm" />
               <div className="bg-[#FFFDF9] border border-[#E6DDD0] text-stone-600 rounded-2xl rounded-bl-sm px-4 py-3 text-sm shadow-sm flex items-center gap-2">
                 <span className="flex gap-1" aria-hidden="true">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#C85A32] animate-bounce [animation-delay:-0.3s]" />
@@ -326,7 +326,7 @@ export default function App() {
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <IncluDoAvatar size="md" />
+            <IncludoAvatar size="md" />
             <div>
               <h2 id="export-modal-title" className="text-base font-bold text-[#1B4332]">
                 {t.shareModalTitle}
@@ -398,7 +398,7 @@ export default function App() {
         maxWidthClass="max-w-sm"
       >
         <div className="flex items-center gap-3">
-          <IncluDoAvatar size="md" />
+          <IncludoAvatar size="md" />
           <h2 id="reset-modal-title" className="text-base font-bold text-[#1B4332]">
             {t.resetModalTitle}
           </h2>
