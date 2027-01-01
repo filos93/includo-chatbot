@@ -12,7 +12,7 @@ export function triggerBlobDownload(blob, filename) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /**
@@ -74,7 +74,7 @@ export function generateCoursesPngBlob(courses, t) {
       const metaText = `${t.freeBadge}  ·  ${course.modality}  ·  ${course.duration}`;
       const metaLines = wrapCanvasText(mCtx, metaText, innerWidth);
 
-      mCtx.font = '14px system-ui, -apple-system, sans-serif';
+      mCtx.font = '600 14px system-ui, -apple-system, sans-serif';
       const skillsLines = course.skills.length
         ? wrapCanvasText(
             mCtx,
@@ -83,6 +83,7 @@ export function generateCoursesPngBlob(courses, t) {
           )
         : [];
 
+      mCtx.font = '14px system-ui, -apple-system, sans-serif';
       const reasonLines = course.whyItFits
         ? wrapCanvasText(mCtx, `${t.whyItFitsLabel} ${course.whyItFits}`, innerWidth)
         : [];

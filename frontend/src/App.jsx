@@ -64,8 +64,14 @@ export default function App() {
     const message = input.trim();
     if (!message || isLoading) return;
 
-    setInput('');
-    await sendMessage(message);
+    try {
+      const didSend = await sendMessage(message);
+      if (didSend !== false) {
+        setInput('');
+      }
+    } catch (err) {
+      console.error('Failed to send message:', err);
+    }
   }
 
   async function confirmReset() {
@@ -78,9 +84,16 @@ export default function App() {
   }
 
   async function handleDownloadImage(courses) {
-    const pngBlob = await generateCoursesPngBlob(courses, t);
-    if (pngBlob) {
+    try {
+      const pngBlob = await generateCoursesPngBlob(courses, t);
+      if (!pngBlob) {
+        throw new Error('Canvas PNG generation returned null');
+      }
       triggerBlobDownload(pngBlob, t.imageFilename);
+    } catch (err) {
+      console.error('Failed to export courses PNG:', err);
+      setExportModalCourses(null);
+      setError(t.exportImageError);
     }
   }
 
@@ -152,7 +165,7 @@ export default function App() {
                   <path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.614L6.295 8.235a.75.75 0 1 0-1.09 1.03l4.25 4.5a.75.75 0 0 0 1.09 0l4.25-4.5a.75.75 0 0 0-1.09-1.03l-2.955 3.129V2.75Z" />
                   <path d="M3.5 12.75a.75.75 0 0 0-1.5 0v2.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-2.5a.75.75 0 0 0-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5Z" />
                 </svg>
-                <span className="hidden xs:inline">{t.yourCoursesBtn}</span>
+                <span className="hidden sm:inline">{t.yourCoursesBtn}</span>
               </button>
             )}
 
@@ -160,13 +173,7 @@ export default function App() {
               type="button"
               onClick={() => setShowResetModal(true)}
               disabled={isLoading || !hasProgress}
-              title={
-                !selectedLanguage
-                  ? 'Nessuna conversazione attiva da azzerare · No active conversation to reset'
-                  : hasProgress
-                    ? t.newChatTitleActive
-                    : t.newChatTitleDisabled
-              }
+              title={!hasProgress ? t.newChatTitleDisabled : t.newChatTitleActive}
               className="text-xs font-medium bg-[#275A44] hover:bg-[#326E54] disabled:opacity-40 text-[#F6E8D5] border border-[#3D7D61] px-3 py-2 rounded-xl transition cursor-pointer disabled:cursor-not-allowed"
             >
               {selectedLanguage ? t.newChatBtn : 'Nuova chat · New chat'}
